@@ -1,5 +1,5 @@
 ---
-description: Spot mass phishing, targeted spear-phishing, fake airdrops, malicious Telegram bots, and ClickFix malware lures before you click.
+description: Spot mass phishing, targeted spear-phishing, fake airdrops, fake Web3 job offers, malicious Telegram bots, and ClickFix malware lures before you click.
 duration: 10 min
 ---
 
@@ -28,6 +28,21 @@ Fake token claims and giveaways remain one of the highest-volume Web3 scams trac
 3. **The payload:** The cloned site prompts you to connect your wallet and sign a transaction that looks like a claim or verification — in reality, a [wallet drainer](glossary:wallet-drainer) that sweeps your coins and owned objects.
 
 > **Verify before you click:** Never reach a wallet, claim portal, or dApp through a search ad, random X reply, or unsolicited DM. Bookmark official entry points such as `docs.evefrontier.com` and verify community apps through official directories like the EVE Frontier `dapp-index`.
+
+## Fake Job Offers & Web3 Recruiter Scams
+
+One of the highest-impact [spear-phishing](glossary:spear-phishing) campaigns targeting blockchain builders — tracked extensively by Palo Alto Networks Unit 42 (*Contagious Interview*), SlowMist, and FBI/CISA advisories — uses **fake Web3 job offers and technical interviews**.
+
+Attackers create realistic recruiter or founder profiles on LinkedIn, X, Discord, or Telegram and reach out with lucrative remote roles ("Senior Sui/Move Engineer", "Web3 Game Builder", "Paid Protocol Advisor"). Once you engage, they steer you into one of three traps:
+
+1. **Trojanized coding challenges:** You are asked to clone a GitHub or Bitbucket repository and run `npm install` or open it in VS Code to complete a "30-minute bug fix" or "live code review." Hidden inside a dependency, build script, or `.vscode/tasks.json` is an [infostealer](glossary:infostealer) that immediately sweeps browser wallets, session cookies, `.env` files, SSH keys, and `~/.sui/sui_config/sui.keystore`.
+2. **Fake interview meeting apps & "camera/mic fix" lures:** You receive a link to a spoofed Zoom, Google Meet, or custom "company video interview" page. When you join, it displays a fake microphone or camera driver error and instructs you to download an "update" or paste a [ClickFix](glossary:clickfix) command.
+3. **Fake payroll or onchain "verification" portals:** You are asked to connect a wallet or sign a message to "verify your developer history" or set up test compensation — triggering a wallet drainer or capturing credentials.
+
+**How to protect yourself during job outreach:**
+- Verify every recruiter independently through the company's **official careers page** or verified corporate domain — never trust links or calendars sent in cold DMs.
+- Refuse custom meeting installers and never run terminal or driver "fixes" to join an interview call.
+- Never clone, open in your IDE, or run `npm install` on an unsolicited interview repository on your main machine — inspect code on GitHub first, and if you ever run an untrusted test project, do it inside an isolated VM or disposable cloud workspace with zero personal credentials (Lesson 8).
 
 ## Telegram & Discord Invite Traps
 
@@ -88,15 +103,16 @@ This is a **ClickFix** attack designed to trick you into installing an infosteal
 </details>
 
 <details>
-<summary>3. Someone DMs you after a hackathon praising your specific Smart Assembly build and sends a private GitHub repo to "review for a paid grant." Why is this risky even though they know details about your work?</summary>
+<summary>3. A recruiter messages you after a hackathon praising your Smart Assembly build, offers a high-paying Web3 developer role, and sends a GitHub repo for a "quick coding test" plus a custom video-call link. How should you handle this safely?</summary>
 
-This is classic **spear-phishing**. Attackers scrape public GitHub profiles, Discord channels, and hackathon pages to build personal trust, then send trojanized repositories or fake portals that steal keys when cloned or installed. Always verify the sender independently and never install or run untrusted repos on a machine holding real wallets or credentials.
+Treat it as a potential **fake job offer / spear-phishing** campaign (such as *Contagious Interview*). Verify the role independently via the company's official website, refuse any custom meeting downloads or "camera/mic fix" commands, and never clone or run `npm install` on an untrusted coding-test repository on a workstation holding real wallets or credentials.
 
 </details>
 
 ## References
 
 - CISA, *Recognizing and Reporting Phishing & Social Engineering Guidance*
+- Palo Alto Networks Unit 42, *Contagious Interview Fake Job Offer & Developer Malware Campaigns*
 - SlowMist, *Blockchain Dark Forest Selfguard Handbook* and Telegram Fake Safeguard Malware Advisories
 - Scam Sniffer, *Web3 Phishing & Drainer Threat Reports*
 - BleepingComputer, *ClickFix Social Engineering Campaign Reporting*
