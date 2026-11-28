@@ -1,0 +1,13 @@
+# A module: lessons in order. Courses list modules by file name.
+title: Staying Safe on Chain
+description: Practical security for EVE Frontier players and builders — from Discord scams and phishing to Sui wallet drainers, key hygiene, and supply chain defense.
+lessons:
+  - onchain-threat-model
+  - phishing-and-social-engineering
+  - discord-scams-and-account-takeovers
+  - account-security-passwords-and-mfa
+  - wallet-drainers-and-move-exploits
+  - testnet-mainnet-key-separation
+  - endpoint-compromise-and-upgrade-security
+  - supply-chain-and-isolated-dev-environments
+  - incident-response-and-security-checklist

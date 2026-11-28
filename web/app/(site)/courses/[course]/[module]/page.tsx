@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { Placeholder } from "@/components/placeholder";
-import { getCourses } from "@/lib/curriculum";
-
-export const metadata: Metadata = { title: "Module" };
+import Link from "next/link";
+import { AccordionLink, Plate } from "@/components/ui";
+import { getCourseOutline, getCourses } from "@/lib/curriculum";
 
 export const dynamicParams = false;
 
@@ -10,17 +9,52 @@ export function generateStaticParams() {
   return getCourses().flatMap((course) => course.modules.map((module) => ({ course: course.slug, module: module.slug })));
 }
 
-/* Nothing links here: modules open in the course's syllabus. The page is for anyone who trims a
-   lesson's address back by one part, so they land on its module rather than a 404. */
-export default function Module() {
+export async function generateMetadata({ params }: PageProps<"/courses/[course]/[module]">): Promise<Metadata> {
+  const { course, module } = await params;
+  const outline = getCourseOutline(course);
+  const current = outline.modules.find((entry) => entry.slug === module);
+  return { title: current ? `${current.title} · ${outline.title}` : outline.title };
+}
+
+/* Fallback module landing page if someone trims a lesson URL back by one segment. */
+export default async function Module({ params }: PageProps<"/courses/[course]/[module]">) {
+  const { course, module } = await params;
+  const outline = getCourseOutline(course);
+  const index = outline.modules.findIndex((entry) => entry.slug === module);
+  const current = outline.modules[index];
+
+  if (!current) return null;
+
   return (
     <main className="grid gap-section pt-m pb-section">
-      <h1 className="sr-only">Module</h1>
-      <div className="wrap grid gap-section">
-        <Placeholder name="Hero" height={240} note="Title, summary, lesson count and time">
-          <Placeholder as="nav" name="Breadcrumbs" height={43} note="Courses ▪ Course ▪ Module" />
-        </Placeholder>
-        <Placeholder name="Lessons" height={600} note="Each lesson in order, with its time and whether it's done" />
+      <div className="wrap grid gap-s">
+        <Plate as="section" corners="tr-bl" cut="md" className="grid gap-xs p-m">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2xs text-step--2 font-bold tracking-[0.08em] text-muted uppercase">
+            <Link href="/courses/" className="hover:text-foreground">
+              Courses
+            </Link>
+            <span aria-hidden="true">/</span>
+            <Link href={`/courses/${outline.slug}/`} className="hover:text-foreground">
+              {outline.title}
+            </Link>
+          </nav>
+          <h1 className="font-heading text-step-3 font-bold">{current.title}</h1>
+          {current.description && <p className="max-w-160 text-muted">{current.description}</p>}
+        </Plate>
+
+        <ol role="list" className="grid gap-2xs">
+          {current.lessons.map((lesson, j) => (
+            <li key={lesson.slug}>
+              <AccordionLink
+                href={`/courses/${outline.slug}/${current.slug}/${lesson.slug}/`}
+                number={`${index + 1}.${j + 1}`}
+                note={lesson.duration}
+              >
+                {lesson.title}
+              </AccordionLink>
+            </li>
+          ))}
+        </ol>
       </div>
     </main>
   );

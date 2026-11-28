@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { Placeholder } from "@/components/placeholder";
-import { getCourseOutline, getCourses } from "@/lib/curriculum";
+import Link from "next/link";
+import { LessonContent } from "@/components/lesson-view/lesson-content";
+import { Plate } from "@/components/ui";
+import { getCourseOutline, getCourses, getLesson } from "@/lib/curriculum";
 
 export const dynamicParams = false;
 
@@ -11,19 +13,55 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/courses/[course]/[module]/[lesson]">): Promise<Metadata> {
-  const { course, module, lesson } = await params;
+  const { course, lesson } = await params;
   const outline = getCourseOutline(course);
-  const title = outline.modules.find((entry) => entry.slug === module)?.lessons.find((entry) => entry.slug === lesson)?.title;
-  return { title: title ? `${title} · ${outline.title}` : "Lesson" };
+  const data = getLesson(lesson);
+  return {
+    title: `${data.title} · ${outline.title}`,
+    description: data.description,
+  };
 }
 
-/* What sits under the lesson's heading. The course's layout supplies the heading and the panes around it. */
-export default function Lesson() {
+/* Renders the lesson's Markdown body and previous/next navigation inside LessonView. */
+export default async function Lesson({ params }: PageProps<"/courses/[course]/[module]/[lesson]">) {
+  const { course, module, lesson } = await params;
+  const outline = getCourseOutline(course);
+  const data = getLesson(lesson);
+
+  const flat = outline.modules.flatMap((entry) =>
+    entry.lessons.map((item) => ({
+      module: entry.slug,
+      slug: item.slug,
+      title: item.title,
+      href: `/courses/${outline.slug}/${entry.slug}/${item.slug}/`,
+    })),
+  );
+  const currentIndex = flat.findIndex((item) => item.module === module && item.slug === lesson);
+  const previous = currentIndex > 0 ? flat[currentIndex - 1] : undefined;
+  const next = currentIndex >= 0 && currentIndex < flat.length - 1 ? flat[currentIndex + 1] : undefined;
+
   return (
     <>
-      <Placeholder name="Player" height={260} />
-      <Placeholder name="Lesson tabs" height={383} note="Overview · Transcript · Resources · Notes" />
-      <Placeholder as="nav" name="Previous and next" height={81} />
+      {data.description && <p className="text-step-0 text-muted">{data.description}</p>}
+      <LessonContent markdown={data.body} />
+      {(previous || next) && (
+        <nav aria-label="Lesson navigation" className="mt-m grid gap-s border-t border-line pt-m sm:grid-cols-2">
+          {previous ? (
+            <Plate as={Link} href={previous.href} corners="bl" cut="sm" className="grid gap-3xs p-s hover:text-accent-text">
+              <span className="text-step--3 font-bold tracking-[0.08em] text-muted uppercase">← Previous</span>
+              <span className="font-heading text-step--1 font-bold">{previous.title}</span>
+            </Plate>
+          ) : (
+            <div />
+          )}
+          {next && (
+            <Plate as={Link} href={next.href} corners="tr" cut="sm" className="grid gap-3xs p-s text-right hover:text-accent-text">
+              <span className="text-step--3 font-bold tracking-[0.08em] text-muted uppercase">Next →</span>
+              <span className="font-heading text-step--1 font-bold">{next.title}</span>
+            </Plate>
+          )}
+        </nav>
+      )}
     </>
   );
 }

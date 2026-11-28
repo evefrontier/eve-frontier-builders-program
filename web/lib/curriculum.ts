@@ -23,17 +23,19 @@ export interface Course {
   slug: string;
   title: string;
   description: string;
+  pillar?: number;
   modules: { slug: string; title: string; description: string; lessons: string[] }[];
 }
 
 /** Every course in index.yaml, with its modules and their lessons, by file name. */
 export function getCourses(): Course[] {
   return (index().courses?.list ?? []).map((course: string) => {
-    const { title = course, description = "", modules = [] } = yaml(`courses/${course}.yaml`, "curriculum/index.yaml");
+    const { title = course, description = "", pillar, modules = [] } = yaml(`courses/${course}.yaml`, "curriculum/index.yaml");
     return {
       slug: course,
       title,
       description,
+      pillar: typeof pillar === "number" ? pillar : undefined,
       modules: modules.map((module: string) => {
         const { title = module, description = "", lessons = [] } = yaml(`modules/${module}.yaml`, `curriculum/courses/${course}.yaml`);
         return { slug: module, title, description, lessons };
@@ -70,11 +72,27 @@ function readLesson(name: string, files: Map<string, string>, from: string) {
     title: body.match(/^# (.+)$/m)?.[1].trim() ?? name,
     description: String(meta?.description ?? ""),
     duration: meta?.duration ? String(meta.duration) : undefined,
+    body: body.replace(/^# .+(?:\r?\n|$)/m, "").trim(),
   };
 }
 
+export interface LessonContent {
+  slug: string;
+  title: string;
+  description: string;
+  duration?: string;
+  /** Markdown body with frontmatter and the leading H1 removed */
+  body: string;
+}
+
+/** A lesson's metadata and Markdown body, by file name. */
+export const getLesson = cache((slug: string): LessonContent => {
+  const data = readLesson(slug, lessonFiles(), "web/lib/curriculum.ts");
+  return { slug, ...data };
+});
+
 export interface CourseOutline extends Omit<Course, "modules"> {
-  modules: { slug: string; title: string; lessons: { slug: string; title: string; duration?: string }[] }[];
+  modules: { slug: string; title: string; description?: string; lessons: { slug: string; title: string; duration?: string }[] }[];
 }
 
 /** A course with its lessons' titles and lengths, for the lesson view. Read once a render, for the layout and the page's metadata. */
@@ -87,6 +105,7 @@ export const getCourseOutline = cache((slug: string): CourseOutline => {
     modules: course.modules.map((module) => ({
       slug: module.slug,
       title: module.title,
+      description: module.description,
       lessons: module.lessons.map((lesson) => {
         const { title, duration } = readLesson(lesson, files, `curriculum/modules/${module.slug}.yaml`);
         return { slug: lesson, title, duration };
