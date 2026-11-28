@@ -716,7 +716,7 @@ export function PowerWorkbench({
             errors: generated.ok ? [] : generated.diagnostics.map((d) => d.message),
           }}
           selection={trace}
-          heading="Generated Move · read only · uncompiled"
+          heading="Generated Move"
           description={
             <>
               Targets{" "}
