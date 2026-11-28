@@ -3,3 +3,4 @@ description: Learn how EVE Frontier smart assembly rules work in Sui Move by wir
 pillar: 1
 modules:
   - inventory-rules
+  - power-rules

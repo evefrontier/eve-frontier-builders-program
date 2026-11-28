@@ -1,32 +1,82 @@
 import type { Metadata } from "next";
-import { Placeholder } from "@/components/placeholder";
+import Link from "next/link";
+import { Plate, Tag } from "@/components/ui";
+import { getCourseOutline, getCourses } from "@/lib/curriculum";
 
 export const metadata: Metadata = { title: "Courses" };
 
-/* Sections from the Courses design, at their heights at 1200 */
 export default function Courses() {
+  const courses = getCourses().map((course) => getCourseOutline(course.slug));
+
   return (
-    <main className="grid gap-section pt-m pb-section">
-      <h1 className="sr-only">Courses</h1>
-      <Placeholder name="Hero" height={310} note="Full bleed · Title over a wide plate" />
-      <div className="wrap">
-        <Placeholder name="Rule" height={16} />
-      </div>
-      <div className="wrap grid items-start gap-s md:grid-cols-[293px_1fr]">
-        <Placeholder
-          as="aside"
-          name="Filters"
-          height={847}
-          note="Pathway and Pillar · sticky beside the results, stacked above them on phones"
-          className="md:sticky md:top-[calc(var(--bar-height)+var(--spacing-s))]"
-        />
-        <div className="grid gap-s">
-          <Placeholder name="Toolbar" height={63} note="Count, sort and view" />
-          <Placeholder name="Course grid" height={2214} note="Course cards, three across" />
-          <Placeholder name="Load more" height={67} />
+    <main className="grid gap-l pt-m pb-section">
+      <section className="wrap grid gap-s">
+        <div className="grid gap-xs">
+          <Tag>Curriculum</Tag>
+          <h1 className="font-heading text-step-4 leading-tight font-bold">Courses</h1>
+          <p className="max-w-160 text-step-0 text-muted">
+            Every course, in the order we suggest if you are starting from zero.
+          </p>
         </div>
-      </div>
-      <Placeholder name="Follow a pathway" height={390} note="Full bleed · Not sure where to start? Pathway cards" />
+      </section>
+
+      <section className="wrap grid gap-m sm:grid-cols-2 lg:grid-cols-3" aria-label="Course list">
+        {courses.map((course) => {
+          const totalLessons = course.modules.reduce((sum, mod) => sum + mod.lessons.length, 0);
+          const firstModule = course.modules[0];
+          const firstLesson = firstModule?.lessons[0];
+          const startHref =
+            firstModule && firstLesson ? `/courses/${course.slug}/${firstModule.slug}/${firstLesson.slug}` : `/courses/${course.slug}`;
+
+          return (
+            <Plate
+              key={course.slug}
+              as="article"
+              corners="tr-bl"
+              cut="sm"
+              fill="var(--color-card)"
+              keyline="var(--color-control-line)"
+              className="flex flex-col justify-between gap-m p-m"
+            >
+              <div className="grid gap-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Tag>
+                    {course.modules.length} {course.modules.length === 1 ? "module" : "modules"}
+                  </Tag>
+                  <span className="font-heading text-step--2 text-muted uppercase">
+                    {totalLessons} {totalLessons === 1 ? "lesson" : "lessons"}
+                  </span>
+                </div>
+                <h2 className="font-heading text-step-2 font-bold">
+                  <Link
+                    href={`/courses/${course.slug}`}
+                    className="hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                  >
+                    {course.title}
+                  </Link>
+                </h2>
+                <p className="text-step--1 text-muted">{course.description}</p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-s">
+                <Link
+                  href={`/courses/${course.slug}`}
+                  className="inline-flex items-center gap-1.5 font-heading text-step--2 font-bold tracking-[0.04em] text-foreground uppercase hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                >
+                  Syllabus
+                  <span aria-hidden="true">→</span>
+                </Link>
+                <Link
+                  href={startHref}
+                  className="inline-flex items-center gap-1.5 border border-accent-text bg-accent px-3 py-1.5 font-heading text-step--2 font-bold tracking-[0.04em] text-text-on-accent uppercase transition-colors hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                >
+                  Start course
+                </Link>
+              </div>
+            </Plate>
+          );
+        })}
+      </section>
     </main>
   );
 }

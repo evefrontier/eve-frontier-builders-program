@@ -23,12 +23,18 @@ import type { CourseOutline } from "@/lib/curriculum";
 import { cn } from "@/lib/cn";
 import styles from "./lesson-view.module.css";
 
-const WorkbenchHostContext = createContext<HTMLElement | null>(null);
+export const WorkbenchHostContext = createContext<HTMLElement | null>(null);
 
-/** Portals a lesson's interactive workbench into the LessonView's Workbench pane. */
-export function LessonWorkbench({ children }: { children: ReactNode }) {
+/** Portals a lesson's interactive workbench into the active lesson view's Workspace pane. */
+export function LessonWorkbench({
+  children,
+  fallbackInline = false,
+}: {
+  children: ReactNode;
+  fallbackInline?: boolean;
+}) {
   const host = useContext(WorkbenchHostContext);
-  if (!host) return null;
+  if (!host) return fallbackInline ? <>{children}</> : null;
   return createPortal(children, host);
 }
 

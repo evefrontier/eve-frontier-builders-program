@@ -108,6 +108,22 @@ test("encodeProgress / decodeProgress round-trip and reset on version mismatch o
   assert.match(corrupt.message, /could not be read/i);
 });
 
+test("place and unplace manage canvas bricks and clear wires when removing a wired brick", () => {
+  let state = initialState(exercise);
+  assert.deepEqual(state.placed, []);
+
+  state = transition(exercise, state, { type: "place", id: "item-a", position: { x: 40, y: 60 } }).state;
+  assert.deepEqual(state.placed, ["item-a"]);
+  assert.deepEqual(state.positions["item-a"], { x: 40, y: 60 });
+
+  state = transition(exercise, state, { type: "connect", selected: "item-a" }).state;
+  assert.equal(state.selected, "item-a");
+
+  state = transition(exercise, state, { type: "unplace", id: "item-a" }).state;
+  assert.deepEqual(state.placed, []);
+  assert.equal(state.selected, null);
+});
+
 test("evaluateCase reports matching type and blockers accurately", () => {
   const wiredD2 = transition(exercise, initialState(exercise), { type: "connect", selected: "item-b" }).state;
   const exact = evaluateCase(exercise, wiredD2, "exact");
