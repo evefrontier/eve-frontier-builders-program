@@ -53,7 +53,7 @@ Chat platforms are major distribution funnels for both drainers and malware:
 
 ## The "ClickFix" Attack Pattern
 
-One of the fastest-growing malware delivery techniques tracked by CISA, Check Point Research, SlowMist, and BleepingComputer across 2025–2026 is **[ClickFix](glossary:clickfix)**.
+One of the fastest-growing malware delivery techniques tracked by CISA, Check Point Research, and SlowMist across 2025–2026 is **[ClickFix](glossary:clickfix)**.
 
 Instead of relying on a browser exploit, ClickFix tricks *you* into infecting your own machine:
 
@@ -118,7 +118,7 @@ Attackers buy search-engine ads for lookalike domains (typosquatting or Punycode
 
 ## References
 
-- BleepingComputer (n.d.) *Security News: ClickFix Social Engineering Campaign Reporting*. Available at: [https://www.bleepingcomputer.com/news/security/](https://www.bleepingcomputer.com/news/security/) (Accessed: 29 November 2026).
+- CISA and FBI (2025) *#StopRansomware: Interlock*. Available at: [https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-203a](https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-203a) (Accessed: 29 November 2026).
 - CISA (n.d.) *Recognize and Report Phishing*. Available at: [https://www.cisa.gov/secure-our-world/recognize-and-report-phishing](https://www.cisa.gov/secure-our-world/recognize-and-report-phishing) (Accessed: 29 November 2026).
 - Palo Alto Networks Unit 42 (2023) *Hacking Employers and Seeking Employment: Two Job-Related Campaigns Bear Hallmarks of North Korean Threat Actors (Contagious Interview)*. Available at: [https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/](https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/) (Accessed: 29 November 2026).
 - Scam Sniffer (n.d.) *Web3 Phishing and Drainer Scam Database*. Available at: [https://github.com/scamsniffer/scam-database](https://github.com/scamsniffer/scam-database) (Accessed: 29 November 2026).

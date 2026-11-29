@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { LessonContent } from "@/components/lesson-view/lesson-content";
 import { FlashcardsCallout } from "@/components/lesson-view/workbench-flashcards";
@@ -14,8 +15,9 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/courses/[course]/[module]/[lesson]">): Promise<Metadata> {
-  const { course, lesson } = await params;
+  const { course, module, lesson } = await params;
   const outline = getCourseOutline(course);
+  if (!hasLesson(outline, module, lesson)) notFound();
   const data = getLesson(lesson);
   return {
     title: `${data.title} · ${outline.title}`,
@@ -23,10 +25,16 @@ export async function generateMetadata({ params }: PageProps<"/courses/[course]/
   };
 }
 
+/* A lesson is only reachable under the module that lists it */
+function hasLesson(outline: ReturnType<typeof getCourseOutline>, module: string, lesson: string) {
+  return outline.modules.some((entry) => entry.slug === module && entry.lessons.some((item) => item.slug === lesson));
+}
+
 /* Renders the lesson's Markdown body and previous/next navigation inside LessonView. */
 export default async function Lesson({ params }: PageProps<"/courses/[course]/[module]/[lesson]">) {
   const { course, module, lesson } = await params;
   const outline = getCourseOutline(course);
+  if (!hasLesson(outline, module, lesson)) notFound();
   const data = getLesson(lesson);
 
   const flat = outline.modules.flatMap((entry) =>

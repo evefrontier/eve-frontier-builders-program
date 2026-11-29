@@ -29,7 +29,7 @@ Native object versioning only protects standard onchain transactions. **Replay a
 
 | Attack Vector | How It Happens | How to Prevent It |
 | --- | --- | --- |
-| **Offchain authentication (`signPersonalMessage`)** | A Testnet dApp asks you to sign `"Login to Frontier Tool"` with no network, tenant, domain, or nonce. An attacker replays that signature to log into the Mainnet version of the same service as you. | Include exact domain, network (`testnet` vs. `mainnet`), EVE Frontier [tenant](glossary:tenant) (`stillness` vs. test), expiry timestamp, and a single-use server nonce in every signed message. |
+| **Offchain authentication (`signPersonalMessage`)** | A Testnet dApp asks you to sign `"Login to Frontier Tool"` with no network, tenant, domain, or nonce. An attacker replays that signature to log into the Mainnet version of the same service as you. | Include exact domain, network (`testnet` vs. `mainnet`), EVE Frontier [tenant](glossary:tenant) (`stillness`), expiry timestamp, and a single-use server nonce in every signed message. |
 | **Custom Move signature verification** | A Move contract verifies raw bytes using `sui::ed25519` or `sui::ecdsa_k1` without embedding the package ID, target object ID, network context, and a consumed nonce. | Always domain-separate custom signatures with package ID, object ID, tenant/network tag, and onchain nonce tracking. |
 | **Cross-environment sponsored/meta intents** | An offchain backend signs or accepts meta-action payloads that fail to verify the target environment before forwarding. | Bind every meta-action payload explicitly to the environment and validate it on both backend and Move contract sides. |
 
@@ -70,7 +70,7 @@ Two major reasons: first, **application-layer replay attacks** still work on off
 <details>
 <summary>2. You are building an EVE Frontier dApp that asks players to sign a login message with `signPersonalMessage`. What fields must you bind into the message to stop cross-network and session replay?</summary>
 
-Include the exact **website domain**, **network** (`testnet` vs. `mainnet`), **EVE Frontier tenant** (`stillness` vs. test tenant), **package/application identifier**, an **expiration timestamp**, and a **single-use server nonce** that is invalidated immediately after verification.
+Include the exact **website domain**, **network** (`testnet` vs. `mainnet`), **EVE Frontier tenant** (`stillness`), **package/application identifier**, an **expiration timestamp**, and a **single-use server nonce** that is invalidated immediately after verification.
 
 </details>
 
@@ -86,5 +86,3 @@ Run `sui client active-env` and `sui client active-address` to confirm you are d
 - Buterin, V. (2016) *EIP-155: Simple Replay Attack Protection*. Available at: [https://eips.ethereum.org/EIPS/eip-155](https://eips.ethereum.org/EIPS/eip-155) (Accessed: 29 November 2026).
 - Logvinov, R. (2017) *EIP-712: Typed Structured Data Hashing and Signing*. Available at: [https://eips.ethereum.org/EIPS/eip-712](https://eips.ethereum.org/EIPS/eip-712) (Accessed: 29 November 2026).
 - Mysten Labs (n.d.) *Intent Signing*. Available at: [https://docs.sui.io/develop/transactions/transaction-auth/intent-signing](https://docs.sui.io/develop/transactions/transaction-auth/intent-signing) (Accessed: 29 November 2026).
-- OtterSec (n.d.) *Blockchain Security Audits and Research*. Available at: [https://osec.io/](https://osec.io/) (Accessed: 29 November 2026).
-- Zellic (n.d.) *Security Research Blog*. Available at: [https://www.zellic.io/blog/](https://www.zellic.io/blog/) (Accessed: 29 November 2026).

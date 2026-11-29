@@ -47,7 +47,7 @@ Scammers also target your Discord account itself — both to steal your identity
 
 Even if you ignore every DM and verify every invite link, you can still be attacked from **inside a completely legitimate server**.
 
-As documented repeatedly by SlowMist and Halborn, attackers specifically target project admins, moderators, developers, and third-party bot integrations (as seen in historical compromises involving MEE6 and spoofed Collab.Land / Guild.xyz verification flows):
+As documented in the SlowMist handbook, attackers specifically target project admins, moderators, developers, and third-party bot integrations (as seen in historical compromises involving MEE6 and spoofed Collab.Land / Guild.xyz verification flows):
 
 ```mermaid
 sequenceDiagram
@@ -111,8 +111,6 @@ Not yet — **tap Cancel immediately**. Scanning the QR code opens the confirmat
 
 ## References
 
-- BleepingComputer (n.d.) *Security News: Discord Invite Hijacking and QR Code Phishing Reporting*. Available at: [https://www.bleepingcomputer.com/news/security/](https://www.bleepingcomputer.com/news/security/) (Accessed: 29 November 2026).
 - Check Point Research (2025) *From Trust to Threat: Hijacked Discord Invites Used for Multi-Stage Malware Delivery*. Available at: [https://research.checkpoint.com/2025/from-trust-to-threat-hijacked-discord-invites-used-for-multi-stage-malware-delivery/](https://research.checkpoint.com/2025/from-trust-to-threat-hijacked-discord-invites-used-for-multi-stage-malware-delivery/) (Accessed: 29 November 2026).
 - Discord (n.d.) *Discord Safety Center*. Available at: [https://discord.com/safety](https://discord.com/safety) (Accessed: 29 November 2026).
-- Halborn (n.d.) *Web3 Security Blog and Incident Post-Mortems*. Available at: [https://www.halborn.com/blog](https://www.halborn.com/blog) (Accessed: 29 November 2026).
 - SlowMist (n.d.) *Blockchain Dark Forest Selfguard Handbook*. Available at: [https://github.com/slowmist/Blockchain-dark-forest-selfguard-handbook](https://github.com/slowmist/Blockchain-dark-forest-selfguard-handbook) (Accessed: 29 November 2026).

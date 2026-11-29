@@ -145,7 +145,7 @@ export function MermaidDiagram({ code }: { code: string }) {
       {result.svg ? (
         <div
           className="overflow-x-auto p-s [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full"
-          // Mermaid runs with securityLevel: "strict" (DOMPurify-sanitized SVG output)
+          // securityLevel: "strict" encodes HTML in diagram text and disables click/script handlers
           dangerouslySetInnerHTML={{ __html: result.svg }}
         />
       ) : (

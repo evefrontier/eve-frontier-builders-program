@@ -26,7 +26,7 @@ Notice the evolution across these incidents: attackers are no longer just inject
 
 ## Layer 1 Defense: Package Manager & Dependency Hygiene
 
-EVE Frontier's own web workspace uses **`pnpm` v10**, which ships with strong supply-chain defaults when configured properly:
+**`pnpm` v10** ships with strong supply-chain defaults, and you can tighten them further in `pnpm-workspace.yaml`. (This repository's web workspace applies part of this: exact version pinning and a lockfile, with build scripts ignored by default. It does not yet set `minimumReleaseAge`.)
 
 1. **Pin exact versions and enforce lockfiles:**
    - Set `savePrefix: ""` in `pnpm-workspace.yaml` (so dependencies are pinned to exact versions rather than loose `^` ranges that silently pull brand-new releases).
@@ -76,7 +76,7 @@ AI coding agents (such as Claude Code, Cursor, GitHub Copilot, and MCP-enabled w
 - **Configuration-plane escapes:** Even inside a workspace, an agent allowed to modify `.git/hooks/`, `.vscode/tasks.json`, or host-side tool configs can trigger arbitrary code execution outside the [sandbox](glossary:sandbox) the next time you run `git` or open your editor.
 
 **Practical rules for safe agentic coding:**
-- Run coding agents inside a **dedicated VM or gVisor (`runsc`) sandbox** rather than directly on your host OS — and **do not treat standard containers (including plain DevContainers) as a hard security boundary**. With the spate of 2026 Linux kernel and container-tooling escape flaws (such as `AF_UNIX`, SCTP, IPv6 fragmentation, and `docker cp` race conditions), a process inside a standard container still shares the host kernel and can break out to root on your machine; only a separate OS kernel (VM) or user-space syscall boundary (gVisor) contains a kernel-level escape.
+- Run coding agents inside a **dedicated VM or gVisor (`runsc`) sandbox** rather than directly on your host OS — and **do not treat standard containers (including plain DevContainers) as a hard security boundary**. A process inside a standard container still shares the host kernel, so a single kernel vulnerability can let it break out to the host; only a separate OS kernel (VM) or a user-space syscall boundary ([gVisor](glossary:gvisor)) keeps a kernel-level escape contained (see the gVisor security model in References).
 - Never place Mainnet keys, production `.env` files, or `~/.sui/sui_config/sui.keystore` inside folders accessible to an agent.
 - Keep human approval enabled for destructive commands, package installations, MCP server additions, and any publish or transaction-signing step.
 - Audit third-party MCP servers with the same skepticism you apply to npm packages — an MCP server is executable code running with whatever credentials you hand it.
@@ -125,6 +125,6 @@ Long-lived static npm tokens stored in CI or local `.npmrc` files can be stolen 
 - gVisor (n.d.) *Security Model Architecture Guide*. Available at: [https://gvisor.dev/docs/architecture_guide/security/](https://gvisor.dev/docs/architecture_guide/security/) (Accessed: 29 November 2026).
 - OWASP (2025) *OWASP Top 10 for Large Language Model Applications*. Available at: [https://genai.owasp.org/llm-top-10/](https://genai.owasp.org/llm-top-10/) (Accessed: 29 November 2026).
 - pnpm (n.d.) *Supply Chain Security*. Available at: [https://pnpm.io/supply-chain-security](https://pnpm.io/supply-chain-security) (Accessed: 29 November 2026).
-- Snyk (n.d.) *Software Supply Chain Security Research Blog*. Available at: [https://snyk.io/blog/](https://snyk.io/blog/) (Accessed: 29 November 2026).
+- Snyk (2025) *SHA1-Hulud, npm Supply Chain Incident*. Available at: [https://snyk.io/blog/sha1-hulud-npm-supply-chain-incident/](https://snyk.io/blog/sha1-hulud-npm-supply-chain-incident/) (Accessed: 29 November 2026).
 - Socket (2025) *Shai-Hulud Strikes Again (v2)*. Available at: [https://socket.dev/blog/shai-hulud-strikes-again-v2](https://socket.dev/blog/shai-hulud-strikes-again-v2) (Accessed: 29 November 2026).
-- Trail of Bits (n.d.) *Security Research Blog*. Available at: [https://blog.trailofbits.com/](https://blog.trailofbits.com/) (Accessed: 29 November 2026).
+- Trail of Bits (2025) *Prompt injection to RCE in AI agents*. Available at: [https://blog.trailofbits.com/2025/10/22/prompt-injection-to-rce-in-ai-agents/](https://blog.trailofbits.com/2025/10/22/prompt-injection-to-rce-in-ai-agents/) (Accessed: 29 November 2026).

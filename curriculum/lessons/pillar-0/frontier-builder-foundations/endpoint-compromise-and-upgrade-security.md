@@ -9,7 +9,7 @@ A smart contract audit only verifies the code you publish today. If an attacker 
 
 ## How Builder Machines Get Compromised
 
-Security firms including SlowMist and Trail of Bits have documented persistent campaigns (including state-sponsored APT groups such as Lazarus) specifically targeting Web3 engineers, hackathon builders, and project founders. Common initial-access vectors include:
+CISA and the FBI have documented persistent campaigns by state-sponsored APT groups such as Lazarus (TraderTraitor) specifically targeting Web3 engineers, hackathon builders, and project founders. Common initial-access vectors include:
 
 - **[ClickFix](glossary:clickfix) lures** from fake CAPTCHAs, verification portals, or hijacked Discord invites (Lessons 2 & 3).
 - **Trojanized "coding test" or "review my repo" repositories:** A spear-phishing recruiter or collaborator sends a repo containing malicious `npm` scripts, poisoned VS Code tasks (`.vscode/tasks.json`), or hidden build hooks that execute the moment you open or install the project.
@@ -122,6 +122,6 @@ Call `make_immutable` once a package's logic is finalized and no future upgrades
 
 - Mysten Labs (n.d.) *Multisig Transactions*. Available at: [https://docs.sui.io/develop/transactions/transaction-auth/multisig](https://docs.sui.io/develop/transactions/transaction-auth/multisig) (Accessed: 29 November 2026).
 - Mysten Labs (n.d.) *Upgrading Packages*. Available at: [https://docs.sui.io/develop/publish-upgrade-packages/upgrade](https://docs.sui.io/develop/publish-upgrade-packages/upgrade) (Accessed: 29 November 2026).
-- SlowMist (n.d.) *Web3 Threat Intelligence and Security Research*. Available at: [https://www.slowmist.com/](https://www.slowmist.com/) (Accessed: 29 November 2026).
+- CISA and FBI (2022) *TraderTraitor: North Korean State-Sponsored APT Targets Blockchain Companies*. Available at: [https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-108a](https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-108a) (Accessed: 29 November 2026).
 - The Move Book (n.d.) *Packages and Package Upgrades*. Available at: [https://move-book.com/concepts/packages/](https://move-book.com/concepts/packages/) (Accessed: 29 November 2026).
 - Trail of Bits (n.d.) *Building Secure Contracts*. Available at: [https://secure-contracts.com/](https://secure-contracts.com/) (Accessed: 29 November 2026).

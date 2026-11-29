@@ -164,7 +164,9 @@ function parseBlocks(markdown: string): Block[] {
   return blocks;
 }
 
-const INLINE = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+// A link destination may hold one level of balanced parentheses, as CommonMark allows
+const LINK = /\[[^\]]+\]\((?:[^()]|\([^()]*\))+\)/;
+const INLINE = new RegExp("(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*|`[^`]+`|" + LINK.source + ")", "g");
 
 export function renderInline(text: string): ReactNode[] {
   const out: ReactNode[] = [];
@@ -191,7 +193,7 @@ export function renderInline(text: string): ReactNode[] {
         </code>,
       );
     } else {
-      const link = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+      const link = token.match(/^\[([^\]]+)\]\((.+)\)$/);
       if (link) {
         const [, label, href] = link;
         if (href.startsWith("glossary:")) {

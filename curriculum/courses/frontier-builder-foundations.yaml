@@ -1,6 +1,6 @@
 # A course: modules in order. Pathways list courses by file name.
 title: Frontier Builder Foundations
-description: The bare minimum to reason about being a builder in EVE Frontier — wallets, on-chain security, where data lives, and where to get help.
+description: The bare minimum to stay safe as an EVE Frontier builder, starting with on-chain security — scams, accounts, keys, and your development environment.
 pillar: 0
 modules:
   - staying-safe-on-chain

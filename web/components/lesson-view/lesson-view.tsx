@@ -124,7 +124,9 @@ export function LessonView({ course, children, className }: LessonViewProps) {
 
   const openWorkbench = () => {
     setShown((s) => (s.bench ? s : { ...s, bench: true }));
-    if (window.matchMedia("(max-width: 1023px)").matches) {
+    // Panes sit side by side from Tailwind's `lg` breakpoint up; below it the workbench is a sheet
+    const lg = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--breakpoint-lg")) || 1200;
+    if (window.matchMedia(`(max-width: ${lg - 0.02}px)`).matches) {
       setSheet("bench");
     } else {
       requestAnimationFrame(() => document.getElementById(ids.bench)?.focus());
