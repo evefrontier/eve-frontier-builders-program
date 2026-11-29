@@ -7,7 +7,7 @@ duration: 6 min
 
 In traditional games and web apps, a bad click or a stolen password is painful, but rarely permanent. Banks reverse fraudulent card charges, support teams reset compromised accounts, and publishers roll back stolen inventory.
 
-On a public blockchain like Sui, **transactions are final**. Once you sign a transaction — or someone signs one using your keys — validators execute it in sub-second finality and record the result permanently. No support ticket can claw back transferred coins, reverse a surrendered Smart Assembly capability, or undo a malicious contract upgrade.
+On a public blockchain like Sui, **transactions are final**. Once you sign a transaction — or someone signs one using your keys — validators execute it in sub-second [finality](glossary:finality) and record the result permanently. No support ticket can claw back transferred coins, reverse a surrendered Smart Assembly capability, or undo a malicious contract upgrade.
 
 Security in EVE Frontier is not just about protecting a 12-word recovery phrase. Because the Frontier stack blends Web2 accounts, community platforms, developer tooling, and Sui onchain execution, attackers go after whichever layer is easiest to break.
 
@@ -17,20 +17,13 @@ Public blockchains make every balance, structure, and deployment visible by defa
 
 That visibility gives attackers three advantages:
 
-- **Target profiling:** Attackers watch public explorers, Discord builder channels, and hackathon leaderboards to identify active [builders](glossary:builder), tribe treasurers, and accounts holding SUI, `$EVE` and other tokens, [LUX](glossary:lux), or privileged onchain [capabilities](glossary:capability).
+- **Target profiling:** Attackers watch public explorers, Discord builder channels, and hackathon leaderboards to identify active [builders](glossary:builder), tribe treasurers, and accounts holding SUI, `$EVE` and other tokens, or privileged onchain [capabilities](glossary:capability).
 - **High-leverage objects:** In EVE Frontier, losing control of an address can mean more than losing currency. It can mean losing ownership of Smart Assemblies (`OwnerCap`) or control over a live Move package (`UpgradeCap`).
 - **Low-friction monetization:** Automated sweeper scripts and wallet drainers let attackers convert a single compromised click into irreversible theft in seconds.
 
 ## The Four Attack Surfaces in EVE Frontier
 
 Rather than treating security as a list of unrelated warnings, think of your setup as **four stacked layers**. A breach in an outer layer (like Discord or your laptop) frequently cascades inward until it reaches your onchain assets.
-
-```mermaid
-flowchart TD
-    L1["Layer 1: Human & Community (Discord, Telegram, X, Fake Support)"] --> L2["Layer 2: Identity & Accounts (Google/Apple OIDC, Discord, GitHub, npm)"]
-    L2 --> L3["Layer 3: Endpoint & Supply Chain (Browser Extensions, Infostealers, npm/pnpm, AI Agents)"]
-    L3 --> L4["Layer 4: On-Chain & Signing (Wallet Drainers, PTBs, Move Bugs, UpgradeCap)"]
-```
 
 | Layer | What Lives Here | Common Failures | Covered In |
 | --- | --- | --- | --- |
@@ -76,5 +69,5 @@ Onchain execution is irreversible — validators finalize transactions in under 
 
 ## References
 
-- SlowMist, *Blockchain Dark Forest Selfguard Handbook*
-- Mysten Labs, *Sui Security Documentation* (`docs.sui.io`)
+- Mysten Labs (n.d.) *Sui Cryptography and Security Documentation*. Available at: [https://docs.sui.io/develop/cryptography](https://docs.sui.io/develop/cryptography) (Accessed: 29 November 2026).
+- SlowMist (n.d.) *Blockchain Dark Forest Selfguard Handbook*. Available at: [https://github.com/slowmist/Blockchain-dark-forest-selfguard-handbook](https://github.com/slowmist/Blockchain-dark-forest-selfguard-handbook) (Accessed: 29 November 2026).

@@ -26,7 +26,7 @@ Once an infostealer runs on a developer machine, it sweeps high-value paths auto
 
 The moment a stolen [private key](glossary:private-key) hits an attacker's infrastructure, automated **sweeper bots** take over:
 
-- Native SUI, `$EVE` and other fungible tokens, and transferable in-game balances such as [LUX](glossary:lux) are transferred out within seconds.
+- Native SUI, `$EVE`, and other fungible tokens or transferable onchain assets are transferred out within seconds.
 - Transferable onchain [capabilities](glossary:capability) — such as an `OwnerCap` controlling Smart Storage Units, Smart Gates, or Smart Turrets, or an `AdminCap` controlling protocol parameters — are swept to attacker-controlled addresses.
 - Even if you later send SUI to the compromised address to pay gas for rescuing remaining items, sweeper bots monitor the address continuously and steal incoming gas before your rescue transaction lands.
 
@@ -57,6 +57,7 @@ If your production `UpgradeCap` lives on a single hot key stored in `~/.sui/sui_
 
 ### 1. Never Hold Production `UpgradeCap` or `AdminCap` on a Single Hot Key
 - Immediately after publishing a production Move package, transfer its `UpgradeCap` (and any `AdminCap` or treasury authority) to a **Sui [Multisig](glossary:multisig)** (for example, 2-of-3 or 3-of-5 independent signers) backed by hardware wallets.
+- Note that a Sui Multisig is a separate onchain governance address managed via hardware signers and Sui CLI or multisig tooling — not inside your personal [EVE Vault](glossary:eve-vault) `zkLogin` wallet.
 - Pair multisig governance with an onchain **timelock** for community-facing protocols so users have advance warning before any upgrade executes.
 
 ### 2. Tighten Sui Upgrade Policies (One-Way Ratchet)
@@ -110,9 +111,17 @@ Attackers run automated **sweeper bots** that watch compromised addresses contin
 
 </details>
 
+<details>
+<summary>4. When should you consider calling `sui::package::make_immutable` on a Move package?</summary>
+
+Call `make_immutable` once a package's logic is finalized and no future upgrades should ever be possible. It permanently destroys the `UpgradeCap` onchain, proving to users and integrators that neither you nor a compromised key can ever alter the package's behavior.
+
+</details>
+
 ## References
 
-- Mysten Labs, *Upgrading Packages & Multisig Transactions Documentation* (`docs.sui.io`)
-- *The Move Book*, *Package Upgrades & Upgrade Policies* (`move-book.com`)
-- SlowMist, *Web3 Developer APT & Lazarus Group Threat Intelligence Reports*
-- Trail of Bits, *Key Custody & Secure Engineering Guidance*
+- Mysten Labs (n.d.) *Multisig Transactions*. Available at: [https://docs.sui.io/develop/transactions/transaction-auth/multisig](https://docs.sui.io/develop/transactions/transaction-auth/multisig) (Accessed: 29 November 2026).
+- Mysten Labs (n.d.) *Upgrading Packages*. Available at: [https://docs.sui.io/develop/publish-upgrade-packages/upgrade](https://docs.sui.io/develop/publish-upgrade-packages/upgrade) (Accessed: 29 November 2026).
+- SlowMist (n.d.) *Web3 Threat Intelligence and Security Research*. Available at: [https://www.slowmist.com/](https://www.slowmist.com/) (Accessed: 29 November 2026).
+- The Move Book (n.d.) *Packages and Package Upgrades*. Available at: [https://move-book.com/concepts/packages/](https://move-book.com/concepts/packages/) (Accessed: 29 November 2026).
+- Trail of Bits (n.d.) *Building Secure Contracts*. Available at: [https://secure-contracts.com/](https://secure-contracts.com/) (Accessed: 29 November 2026).

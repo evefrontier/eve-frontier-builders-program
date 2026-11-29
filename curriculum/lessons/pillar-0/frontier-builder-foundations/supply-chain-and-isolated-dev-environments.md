@@ -20,7 +20,7 @@ When you run `npm install` on an unhardened setup, packages can define **`preins
 | **Ledger Connect Kit** | Dec 2023 | Compromised maintainer account pushed malicious versions of a widely embedded Web3 connector library | Injected a client-side wallet drainer into downstream dApps across the ecosystem |
 | **Nx `s1ngularity`** | Aug 2025 | Vulnerable GitHub Actions `pull_request_target` workflow leaked an npm publishing token | Malicious install scripts harvested local secrets, invoked locally installed AI CLI tools to locate sensitive files, and pushed stolen credentials to public GitHub repos |
 | **`chalk` / `debug` (Qix)** | Sep 2025 | Real-time phishing via `npmjs.help` stole password **and live TOTP code** from a major maintainer | 18–19 foundational packages (billions of weekly downloads) were trojanized with a client-side crypto wallet interceptor |
-| **Shai-Hulud npm Worm** | Late 2025–2026 | Compromised maintainer tokens + self-propagating install hooks | Scraped developer and CI tokens (`npm`, GitHub, cloud) and automatically republished backdoored versions across every package the victim maintained |
+| **Shai-Hulud / Miasma / Hades** | Late 2025–2026 | Compromised maintainer/CI tokens + self-propagating install hooks, IDE config persistence, and PyPI `.pth` startup hooks | Scraped developer and CI tokens (`npm`, GitHub, OIDC, cloud) and automatically republished backdoored packages across npm and PyPI; later **Miasma** and **Hades** waves added IDE persistence and AI prompt-injection payloads to evade LLM scanners |
 
 Notice the evolution across these incidents: attackers are no longer just injecting browser drainers — they are **weaponizing install hooks, abusing local AI CLIs, and spreading like worms** across developer machines and CI.
 
@@ -61,7 +61,7 @@ flowchart TD
 ```
 
 ### 1. Virtual Machines (VMs) & Cloud Dev Environments
-- **Local VMs** (QEMU/KVM on Linux, UTM/Tart on macOS, VMware/VirtualBox) provide hardware-assisted virtualization with a completely separate OS kernel and filesystem.
+- **Local VMs** (QEMU/KVM on Linux, UTM/Tart on macOS, Hyper-V on Windows, VMware/VirtualBox) provide hardware-assisted virtualization with a completely separate OS kernel and filesystem.
 - Use a dedicated development VM (or an ephemeral cloud workspace like **GitHub Codespaces**) whenever you clone unfamiliar repositories, review community pull requests, or participate in hackathons. Keep your personal browser, password manager, and Mainnet wallets on your host — never inside the dev VM.
 
 ### 2. Hardened Containers with [gVisor](glossary:gvisor) (`runsc`)
@@ -76,7 +76,7 @@ AI coding agents (such as Claude Code, Cursor, GitHub Copilot, and MCP-enabled w
 - **Configuration-plane escapes:** Even inside a workspace, an agent allowed to modify `.git/hooks/`, `.vscode/tasks.json`, or host-side tool configs can trigger arbitrary code execution outside the [sandbox](glossary:sandbox) the next time you run `git` or open your editor.
 
 **Practical rules for safe agentic coding:**
-- Run coding agents inside a **VM, DevContainer, or gVisor-backed sandbox** rather than directly on your host OS with unrestricted shell access.
+- Run coding agents inside a **dedicated VM or gVisor (`runsc`) sandbox** rather than directly on your host OS — and **do not treat standard containers (including plain DevContainers) as a hard security boundary**. With the spate of 2026 Linux kernel and container-tooling escape flaws (such as `AF_UNIX`, SCTP, IPv6 fragmentation, and `docker cp` race conditions), a process inside a standard container still shares the host kernel and can break out to root on your machine; only a separate OS kernel (VM) or user-space syscall boundary (gVisor) contains a kernel-level escape.
 - Never place Mainnet keys, production `.env` files, or `~/.sui/sui_config/sui.keystore` inside folders accessible to an agent.
 - Keep human approval enabled for destructive commands, package installations, MCP server additions, and any publish or transaction-signing step.
 - Audit third-party MCP servers with the same skepticism you apply to npm packages — an MCP server is executable code running with whatever credentials you hand it.
@@ -110,12 +110,21 @@ Standard containers share the host Linux kernel, and mounting `$HOME` exposes yo
 
 </details>
 
+<details>
+<summary>4. Why should you prefer OIDC Trusted Publishing over long-lived `NPM_TOKEN` secrets when publishing npm packages?</summary>
+
+Long-lived static npm tokens stored in CI or local `.npmrc` files can be stolen by infostealers or supply-chain worms and reused from anywhere. **OIDC Trusted Publishing** issues short-lived, workflow-scoped credentials directly from your CI provider, eliminating static tokens that can be exfiltrated.
+
+</details>
+
 ## References
 
-- CISA, *Software Supply Chain Security & SLSA Guidance*
-- Socket.dev, Aikido & Snyk, *Incident Reports on Nx `s1ngularity`, `chalk`/`debug`, and Shai-Hulud* (2025–2026)
-- Checkmarx & BleepingComputer, *Ledger Connect Kit Supply Chain Compromise Analysis* (2023)
-- pnpm Documentation, *Supply Chain Security (`onlyBuiltDependencies`, `minimumReleaseAge`)* (`pnpm.io`)
-- gVisor Documentation, *Architecture & `runsc` Security Model* (`gvisor.dev`)
-- Trail of Bits, *AI Coding Agent Sandboxing & Configuration Escape Research*
-- OWASP, *Top 10 for LLM Applications & Agentic Security Guidance*
+- Aikido Security (2025) *s1ngularity/nx Attackers Strike Again*. Available at: [https://www.aikido.dev/blog/s1ngularity-nx-attackers-strike-again](https://www.aikido.dev/blog/s1ngularity-nx-attackers-strike-again) (Accessed: 29 November 2026).
+- Checkmarx (2023) *NPM Account Takeover Results in Crypto Supply Chain Attack (Ledger Connect Kit)*. Available at: [https://checkmarx.com/blog/npm-account-takeover-results-in-crypto-supply-chain-attack/](https://checkmarx.com/blog/npm-account-takeover-results-in-crypto-supply-chain-attack/) (Accessed: 29 November 2026).
+- CISA (2022) *Securing the Software Supply Chain: Recommended Practices Guide for Developers*. Available at: [https://www.cisa.gov/resources-tools/resources/securing-software-supply-chain-recommended-practices-developers](https://www.cisa.gov/resources-tools/resources/securing-software-supply-chain-recommended-practices-developers) (Accessed: 29 November 2026).
+- gVisor (n.d.) *Security Model Architecture Guide*. Available at: [https://gvisor.dev/docs/architecture_guide/security/](https://gvisor.dev/docs/architecture_guide/security/) (Accessed: 29 November 2026).
+- OWASP (2025) *OWASP Top 10 for Large Language Model Applications*. Available at: [https://genai.owasp.org/llm-top-10/](https://genai.owasp.org/llm-top-10/) (Accessed: 29 November 2026).
+- pnpm (n.d.) *Supply Chain Security*. Available at: [https://pnpm.io/supply-chain-security](https://pnpm.io/supply-chain-security) (Accessed: 29 November 2026).
+- Snyk (n.d.) *Software Supply Chain Security Research Blog*. Available at: [https://snyk.io/blog/](https://snyk.io/blog/) (Accessed: 29 November 2026).
+- Socket (2025) *Shai-Hulud Strikes Again (v2)*. Available at: [https://socket.dev/blog/shai-hulud-strikes-again-v2](https://socket.dev/blog/shai-hulud-strikes-again-v2) (Accessed: 29 November 2026).
+- Trail of Bits (n.d.) *Security Research Blog*. Available at: [https://blog.trailofbits.com/](https://blog.trailofbits.com/) (Accessed: 29 November 2026).

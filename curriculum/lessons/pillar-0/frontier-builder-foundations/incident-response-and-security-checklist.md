@@ -95,11 +95,21 @@ Block and report them immediately — this is a **recovery scam**. Finalized Sui
 
 </details>
 
-## Further Reading & Authoritative Resources
+<details>
+<summary>4. Your `~/.sui/sui_config/sui.keystore` was exposed on a compromised machine, and that address held both an `OwnerCap` for a Smart Storage Unit and an `UpgradeCap` for a live Move package. What is your first onchain priority?</summary>
 
-- **Mysten Labs / Sui Security Documentation:** `docs.sui.io` (zkLogin, Intent Signing, Package Upgrades, Multisig)
-- **SlowMist:** *Blockchain Dark Forest Selfguard Handbook*
-- **CISA:** *Phishing-Resistant MFA & Software Supply Chain Guidance* (`cisa.gov`)
-- **NIST:** *SP 800-63B-4 Digital Identity Guidelines* (`pages.nist.gov`)
-- **UK NCSC:** *Password, MFA & Cyber Aware Guidance* (`ncsc.gov.uk`)
-- **Supply Chain & Anti-Phishing Intelligence:** Socket (`socket.dev`), Snyk (`snyk.io`), and Scam Sniffer
+From a **clean device**, immediately check SuiScan/SuiVision to see if the capabilities have already been swept. If you still control them, transfer `OwnerCap` and `UpgradeCap` to a fresh hardware-backed address or multisig immediately — and if `UpgradeCap` was stolen, warn users and revoke any frontend/dApp integration pointing to the compromised package.
+
+</details>
+
+## References
+
+- CISA (n.d.) *Multi-Factor Authentication (MFA) and Phishing-Resistant MFA Guidance*. Available at: [https://www.cisa.gov/MFA](https://www.cisa.gov/MFA) (Accessed: 29 November 2026).
+- CISA (2022) *Securing the Software Supply Chain: Recommended Practices Guide for Developers*. Available at: [https://www.cisa.gov/resources-tools/resources/securing-software-supply-chain-recommended-practices-developers](https://www.cisa.gov/resources-tools/resources/securing-software-supply-chain-recommended-practices-developers) (Accessed: 29 November 2026).
+- Mysten Labs (n.d.) *Sui Cryptography and Security Documentation*. Available at: [https://docs.sui.io/develop/cryptography](https://docs.sui.io/develop/cryptography) (Accessed: 29 November 2026).
+- National Cyber Security Centre (NCSC) (n.d.) *Top tips for staying secure online (Cyber Aware)*. Available at: [https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online](https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online) (Accessed: 29 November 2026).
+- National Institute of Standards and Technology (NIST) (2025) *Special Publication 800-63B-4: Digital Identity Guidelines — Authentication and Authenticator Management*. Available at: [https://csrc.nist.gov/pubs/sp/800/63/b/4/final](https://csrc.nist.gov/pubs/sp/800/63/b/4/final) (Accessed: 29 November 2026).
+- Scam Sniffer (n.d.) *Web3 Phishing and Drainer Scam Database*. Available at: [https://github.com/scamsniffer/scam-database](https://github.com/scamsniffer/scam-database) (Accessed: 29 November 2026).
+- SlowMist (n.d.) *Blockchain Dark Forest Selfguard Handbook*. Available at: [https://github.com/slowmist/Blockchain-dark-forest-selfguard-handbook](https://github.com/slowmist/Blockchain-dark-forest-selfguard-handbook) (Accessed: 29 November 2026).
+- Snyk (n.d.) *Software Supply Chain Security Research Blog*. Available at: [https://snyk.io/blog/](https://snyk.io/blog/) (Accessed: 29 November 2026).
+- Socket (n.d.) *Supply Chain Security Research Blog*. Available at: [https://socket.dev/blog](https://socket.dev/blog) (Accessed: 29 November 2026).

@@ -109,10 +109,17 @@ Treat it as a potential **fake job offer / spear-phishing** campaign (such as *C
 
 </details>
 
+<details>
+<summary>4. Why is clicking the top sponsored Google search result for a wallet or explorer risky?</summary>
+
+Attackers buy search-engine ads for lookalike domains (typosquatting or Punycode domains) that rank above the real site. Always navigate to wallets, explorers, and official EVE Frontier portals using your own saved bookmarks rather than search ads or links in replies.
+
+</details>
+
 ## References
 
-- CISA, *Recognizing and Reporting Phishing & Social Engineering Guidance*
-- Palo Alto Networks Unit 42, *Contagious Interview Fake Job Offer & Developer Malware Campaigns*
-- SlowMist, *Blockchain Dark Forest Selfguard Handbook* and Telegram Fake Safeguard Malware Advisories
-- Scam Sniffer, *Web3 Phishing & Drainer Threat Reports*
-- BleepingComputer, *ClickFix Social Engineering Campaign Reporting*
+- BleepingComputer (n.d.) *Security News: ClickFix Social Engineering Campaign Reporting*. Available at: [https://www.bleepingcomputer.com/news/security/](https://www.bleepingcomputer.com/news/security/) (Accessed: 29 November 2026).
+- CISA (n.d.) *Recognize and Report Phishing*. Available at: [https://www.cisa.gov/secure-our-world/recognize-and-report-phishing](https://www.cisa.gov/secure-our-world/recognize-and-report-phishing) (Accessed: 29 November 2026).
+- Palo Alto Networks Unit 42 (2023) *Hacking Employers and Seeking Employment: Two Job-Related Campaigns Bear Hallmarks of North Korean Threat Actors (Contagious Interview)*. Available at: [https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/](https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/) (Accessed: 29 November 2026).
+- Scam Sniffer (n.d.) *Web3 Phishing and Drainer Scam Database*. Available at: [https://github.com/scamsniffer/scam-database](https://github.com/scamsniffer/scam-database) (Accessed: 29 November 2026).
+- SlowMist (n.d.) *Blockchain Dark Forest Selfguard Handbook*. Available at: [https://github.com/slowmist/Blockchain-dark-forest-selfguard-handbook](https://github.com/slowmist/Blockchain-dark-forest-selfguard-handbook) (Accessed: 29 November 2026).

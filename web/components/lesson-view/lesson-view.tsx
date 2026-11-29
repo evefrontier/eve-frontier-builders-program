@@ -18,6 +18,8 @@ import navStyles from "@/components/ui/nav-item.module.css";
 import { Placeholder } from "@/components/placeholder";
 import type { CourseOutline } from "@/lib/curriculum";
 import { cn } from "@/lib/cn";
+import { WorkbenchProvider } from "./workbench-context";
+import { WorkbenchFlashcards } from "./workbench-flashcards";
 import styles from "./lesson-view.module.css";
 
 export type LessonViewProps = {
@@ -118,6 +120,15 @@ export function LessonView({ course, children, className }: LessonViewProps) {
     // Opening, the rail takes its room back, so the divider's value follows the grid in
     if (!shown.rail && panes) setBench(fit(bench, panes, true));
     setShown((s) => ({ ...s, rail: !s.rail }));
+  };
+
+  const openWorkbench = () => {
+    setShown((s) => (s.bench ? s : { ...s, bench: true }));
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      setSheet("bench");
+    } else {
+      requestAnimationFrame(() => document.getElementById(ids.bench)?.focus());
+    }
   };
 
   const onGripDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -250,7 +261,7 @@ export function LessonView({ course, children, className }: LessonViewProps) {
         <main className="min-h-0 min-w-0">
           {/* Keyed, so each lesson starts at its top */}
           <Pane key={lesson}>
-            <div className="mx-auto grid max-w-220 gap-s px-s-m pt-s pb-xl">
+            <div className="mx-auto grid min-w-0 max-w-220 gap-s px-s-m pt-s pb-xl">
               <hgroup className="grid gap-2xs">
                 {current && (
                   <p className="text-step--2 font-bold tracking-[0.08em] text-muted uppercase">
@@ -260,7 +271,7 @@ export function LessonView({ course, children, className }: LessonViewProps) {
                 <h1 className="font-heading text-step-3 font-bold">{here?.title ?? lesson}</h1>
                 {here?.duration && <p className="text-step--2 text-muted">{here.duration}</p>}
               </hgroup>
-              {children}
+              <WorkbenchProvider value={openWorkbench}>{children}</WorkbenchProvider>
             </div>
           </Pane>
         </main>
@@ -295,12 +306,18 @@ export function LessonView({ course, children, className }: LessonViewProps) {
           tabIndex={-1}
           className={cn(pane("bench", shown.bench), SIDE, "flex flex-col lg:border-l lg:border-line")}
         >
-          <Placeholder
-            as="div"
-            name="Workbench"
-            note="On lessons that need one: a terminal, a query runner or other hands-on pieces"
-            className="m-xs flex-1"
-          />
+          {here?.flashcards?.length ? (
+            <Pane key={`bench-${lesson}`}>
+              <WorkbenchFlashcards flashcards={here.flashcards} />
+            </Pane>
+          ) : (
+            <Placeholder
+              as="div"
+              name="Workbench"
+              note="On lessons that need one: a terminal, a query runner or other hands-on pieces"
+              className="m-xs flex-1"
+            />
+          )}
         </aside>
       </div>
 

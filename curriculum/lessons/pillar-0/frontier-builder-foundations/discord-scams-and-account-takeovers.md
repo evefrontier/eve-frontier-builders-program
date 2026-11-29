@@ -9,7 +9,7 @@ Discord is the operational heartbeat of EVE Frontier, tribes, and Web3 builder c
 
 ## 1. Fake Support DMs & Cloned Support Servers
 
-A classic, relentless pattern plays out in `#help` and `#builders` channels every day:
+A classic, relentless pattern plays out in `#frontier-general` and `#builders-chat` channels every day:
 
 1. You post a public question about a wallet issue, transaction error, or Smart Assembly setup.
 2. Within seconds, an account with a copied moderator avatar and display name sends you a direct message: *"Hi, I'm from EVE Frontier Support — open a ticket on our support server to fix your wallet."*
@@ -38,10 +38,10 @@ Threat actors actively scan the web for dead or expired invite codes tied to tru
 
 Scammers also target your Discord account itself — both to steal your identity and to pivot into tribes or developer servers where you hold roles:
 
-- **QR-Code Login Phishing:** Discord lets you log into the desktop app by scanning a QR code with your mobile app. Scammers disguise that live login QR code as a "human verification," "Nitro claim," or "bot check." Scanning it authorizes *their* session immediately, bypassing both your password and [MFA](glossary:mfa).
+- **QR-Code Login Phishing:** Discord lets you log into the desktop or web app by scanning a QR code with your mobile app and confirming **"Yes, log me in."** Scammers disguise that live login QR code as a "human verification," "Nitro claim," or "bot check." If you scan it and tap **Yes, log me in** on the mobile confirmation prompt, you authorize *their* session, bypassing both your password and [MFA](glossary:mfa).
 - **DevTools Self-XSS Token Theft:** A fake support agent tells you to press `F12` (DevTools Console) and paste a "diagnostic" JavaScript snippet. That snippet reads your local Discord session token and posts it to an attacker webhook, granting full account access without needing your password.
 
-> **Never scan a Discord QR code** unless you are personally sitting in front of your own desktop login screen — and **never paste code into browser DevTools**.
+> **Never scan a Discord QR code** unless you are personally sitting in front of your own desktop login screen (if you do scan one by mistake, tap **Cancel** on the mobile confirmation prompt) — and **never paste code into browser DevTools**.
 
 ## 4. Compromised Moderator, Admin & Developer Accounts
 
@@ -102,9 +102,17 @@ No — treat it as a likely **compromised moderator/developer account or hijacke
 
 </details>
 
+<details>
+<summary>4. You scan a QR code from a Discord "verification" prompt and your mobile app pops up a "Yes, log me in" confirmation screen. Are you already compromised?</summary>
+
+Not yet — **tap Cancel immediately**. Scanning the QR code opens the confirmation prompt, and the attacker only receives an authorized session if you tap **Yes, log me in**. If you did tap confirm, immediately change your Discord password from a clean device to invalidate all active sessions, check **User Settings → Devices**, and remove any unfamiliar authorized apps.
+
+</details>
+
 ## References
 
-- Check Point Research, *Discord Dangling Invite Link Hijacking & ClickFix Analysis* (2025)
-- BleepingComputer, *Discord Invite Hijacking & QR Code Phishing Advisories*
-- Discord Safety Center, *Protecting Your Account & Server Security Best Practices*
-- SlowMist & Halborn, *Web3 Discord Compromise & Webhook Abuse Post-Mortems*
+- BleepingComputer (n.d.) *Security News: Discord Invite Hijacking and QR Code Phishing Reporting*. Available at: [https://www.bleepingcomputer.com/news/security/](https://www.bleepingcomputer.com/news/security/) (Accessed: 29 November 2026).
+- Check Point Research (2025) *From Trust to Threat: Hijacked Discord Invites Used for Multi-Stage Malware Delivery*. Available at: [https://research.checkpoint.com/2025/from-trust-to-threat-hijacked-discord-invites-used-for-multi-stage-malware-delivery/](https://research.checkpoint.com/2025/from-trust-to-threat-hijacked-discord-invites-used-for-multi-stage-malware-delivery/) (Accessed: 29 November 2026).
+- Discord (n.d.) *Discord Safety Center*. Available at: [https://discord.com/safety](https://discord.com/safety) (Accessed: 29 November 2026).
+- Halborn (n.d.) *Web3 Security Blog and Incident Post-Mortems*. Available at: [https://www.halborn.com/blog](https://www.halborn.com/blog) (Accessed: 29 November 2026).
+- SlowMist (n.d.) *Blockchain Dark Forest Selfguard Handbook*. Available at: [https://github.com/slowmist/Blockchain-dark-forest-selfguard-handbook](https://github.com/slowmist/Blockchain-dark-forest-selfguard-handbook) (Accessed: 29 November 2026).

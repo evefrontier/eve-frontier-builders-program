@@ -166,7 +166,7 @@ function parseBlocks(markdown: string): Block[] {
 
 const INLINE = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
 
-function renderInline(text: string): ReactNode[] {
+export function renderInline(text: string): ReactNode[] {
   const out: ReactNode[] = [];
   let last = 0;
   let key = 0;
@@ -186,7 +186,7 @@ function renderInline(text: string): ReactNode[] {
       out.push(<em key={key++}>{renderInline(token.slice(1, -1))}</em>);
     } else if (token.startsWith("`") && token.endsWith("`")) {
       out.push(
-        <code key={key++} className="rounded-xs bg-card-secondary px-1.5 py-0.5 font-heading text-[0.88em] text-foreground">
+        <code key={key++} className="rounded-xs bg-card-secondary px-1.5 py-0.5 font-mono text-[0.88em] wrap-anywhere text-foreground">
           {token.slice(1, -1)}
         </code>,
       );
@@ -212,7 +212,7 @@ function renderInline(text: string): ReactNode[] {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-accent-text underline underline-offset-3 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+              className="wrap-anywhere text-accent-text underline underline-offset-3 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
             >
               {label}
             </a>,
@@ -245,7 +245,7 @@ export function LessonContent({ markdown }: { markdown: string }) {
   const blocks = parseBlocks(markdown);
 
   return (
-    <article className="grid gap-s text-step--1 leading-relaxed text-foreground">
+    <article className="grid min-w-0 gap-s text-step--1 leading-relaxed text-foreground">
       {blocks.map((block, index) => {
         switch (block.kind) {
           case "heading":
@@ -295,7 +295,7 @@ export function LessonContent({ markdown }: { markdown: string }) {
                     {block.lang}
                   </div>
                 )}
-                <pre className="overflow-x-auto p-s font-heading text-step--2 leading-relaxed">
+                <pre className="overflow-x-auto p-s font-mono text-step--2 leading-relaxed">
                   <code>{block.code}</code>
                 </pre>
               </Plate>
@@ -316,16 +316,16 @@ export function LessonContent({ markdown }: { markdown: string }) {
                 }
               >
                 {block.items.map((item, i) => (
-                  <li key={i} className={hasCheckboxes ? "flex items-start gap-2xs" : "grid gap-3xs"}>
+                  <li key={i} className={hasCheckboxes ? "flex min-w-0 items-start gap-2xs" : "min-w-0"}>
                     {item.checked !== undefined ? (
                       <>
                         <span
                           aria-hidden="true"
-                          className="mt-1 inline-grid size-4 flex-none place-items-center border border-control-line bg-card font-heading text-step--3"
+                          className="mt-1 grid size-4 flex-none place-items-center border border-control-line bg-card font-heading text-step--3"
                         >
                           {item.checked ? "✓" : ""}
                         </span>
-                        <span>{renderInline(item.text)}</span>
+                        <span className="min-w-0 flex-1">{renderInline(item.text)}</span>
                       </>
                     ) : (
                       <>

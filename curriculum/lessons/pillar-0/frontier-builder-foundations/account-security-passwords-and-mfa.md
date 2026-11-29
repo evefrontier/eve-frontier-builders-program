@@ -33,7 +33,7 @@ No human can memorize 100 unique, random 20-character passwords. A reputable pas
 - **Eliminates reuse:** Generates and stores a distinct, high-entropy password for every site.
 - **Catches phishing automatically:** Browser autofill checks the **exact website domain**. If you land on a lookalike domain such as `evefrontler.com` or `npmjs.help`, your password manager refuses to autofill — giving you an instant warning that something is wrong.
 
-**Protect your vault itself:** Lock your password manager with a long, unique random passphrase (4–6 unrelated random words), enable phishing-resistant MFA on the vault account, and store an offline printed emergency recovery kit in a safe physical location.
+**Protect your vault itself:** Lock your password manager with a long, unique random passphrase (such as 5–6 unrelated words generated with [EFF's Diceware method](https://www.eff.org/dice), which produces high-entropy, memorizable passphrases without human bias), enable phishing-resistant MFA on the vault account, and store an offline printed emergency recovery kit in a safe physical location.
 
 ## The MFA Strength Ladder
 
@@ -43,7 +43,7 @@ Not all Multi-Factor Authentication is equally strong. CISA and NCSC rank MFA me
 | --- | --- | --- | --- | --- |
 | **Weak** | SMS codes, email OTP, unnumbered push prompts | Partially | No | Vulnerable to SIM swapping, email compromise, and MFA fatigue ("push bombing") |
 | **Good Baseline** | App-based TOTP (authenticator app) | Yes | No | Strong against password reuse, but real-time phishing proxies can still capture a live 6-digit code |
-| **Gold Standard** | **Phishing-Resistant MFA** — FIDO2 hardware keys (e.g., YubiKey) & [Passkeys](glossary:passkey) | Yes | **Yes** | Cryptographically bound to the real domain via WebAuthn ([Secp256r1](glossary:secp256r1) / FIDO2); refuses to sign on phishing domains |
+| **Gold Standard** | **Phishing-Resistant MFA** — [FIDO2](glossary:fido2) hardware keys (e.g., YubiKey) & [Passkeys](glossary:passkey) | Yes | **Yes** | Cryptographically bound to the real domain via WebAuthn ([Secp256r1](glossary:secp256r1) / FIDO2); refuses to sign on phishing domains |
 
 Why does that third column matter so much? In the September 2025 npm `chalk`/`debug` supply-chain compromise (covered in Lesson 8), an attacker phished a maintainer's password **and a live TOTP code** via a lookalike domain (`npmjs.help`). Had the login required a FIDO2 hardware key or passkey, the browser would have rejected the fake domain automatically.
 
@@ -93,7 +93,9 @@ Even if an attacker cannot immediately derive your Sui address without your salt
 
 ## References
 
-- NIST, *Special Publication 800-63B-4: Digital Identity Guidelines — Authentication and Authenticator Management*
-- CISA, *Implementing Phishing-Resistant MFA*
-- UK NCSC, *Password Administration & Multi-Factor Authentication Guidance*
-- Mysten Labs, *Sui zkLogin Security Considerations* (`docs.sui.io`)
+- CISA (n.d.) *Multi-Factor Authentication (MFA) and Phishing-Resistant MFA Guidance*. Available at: [https://www.cisa.gov/MFA](https://www.cisa.gov/MFA) (Accessed: 29 November 2026).
+- Electronic Frontier Foundation (EFF) (n.d.) *EFF's New Wordlists for Random Passphrases (Diceware)*. Available at: [https://www.eff.org/dice](https://www.eff.org/dice) (Accessed: 29 November 2026).
+- Mysten Labs (n.d.) *zkLogin Integration and Security Considerations*. Available at: [https://docs.sui.io/sui-stack/zklogin-integration/zklogin](https://docs.sui.io/sui-stack/zklogin-integration/zklogin) (Accessed: 29 November 2026).
+- National Cyber Security Centre (NCSC) (n.d.) *Multi-factor authentication for your corporate online services*. Available at: [https://www.ncsc.gov.uk/collection/mfa-for-your-corporate-online-services](https://www.ncsc.gov.uk/collection/mfa-for-your-corporate-online-services) (Accessed: 29 November 2026).
+- National Cyber Security Centre (NCSC) (n.d.) *Password administration for system owners*. Available at: [https://www.ncsc.gov.uk/collection/passwords](https://www.ncsc.gov.uk/collection/passwords) (Accessed: 29 November 2026).
+- National Institute of Standards and Technology (NIST) (2025) *Special Publication 800-63B-4: Digital Identity Guidelines — Authentication and Authenticator Management*. Available at: [https://csrc.nist.gov/pubs/sp/800/63/b/4/final](https://csrc.nist.gov/pubs/sp/800/63/b/4/final) (Accessed: 29 November 2026).

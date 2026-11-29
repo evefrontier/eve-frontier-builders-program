@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LessonContent } from "@/components/lesson-view/lesson-content";
+import { FlashcardsCallout } from "@/components/lesson-view/workbench-flashcards";
 import { Plate } from "@/components/ui";
 import { getCourseOutline, getCourses, getLesson } from "@/lib/curriculum";
 
@@ -44,6 +45,7 @@ export default async function Lesson({ params }: PageProps<"/courses/[course]/[m
     <>
       {data.description && <p className="text-step-0 text-muted">{data.description}</p>}
       <LessonContent markdown={data.body} />
+      {data.flashcards && data.flashcards.length > 0 && <FlashcardsCallout count={data.flashcards.length} />}
       {(previous || next) && (
         <nav aria-label="Lesson navigation" className="mt-m grid gap-s border-t border-line pt-m sm:grid-cols-2">
           {previous ? (

@@ -128,6 +128,22 @@ An onchain notification emitted by a Move function using `sui::event::emit` to s
 
 A core in-game digital resource and micro-currency in EVE Frontier. Used extensively by pilots to pay for Smart Assembly services, such as purchasing goods from storage unit vending machines or paying gate transit fees.
 
+### FIDO2
+
+*Wallet & identity*
+
+A set of open authentication standards (combining WebAuthn and CTAP) that enable passwordless and phishing-resistant multi-factor authentication using hardware security keys or passkeys. Because credentials are cryptographically bound to the exact website domain, FIDO2 prevents real-time phishing proxies from replaying logins on lookalike sites.
+
+[Read more in the FIDO Alliance Docs →](https://fidoalliance.org/fido2/)
+
+### Finality
+
+*Sui & Move*
+
+The point at which a transaction is permanently committed onchain and cannot be reversed, altered, or undone. On Sui, validators typically reach finality in under a second, so signed actions such as transfers, capability handoffs, or package upgrades take effect permanently almost immediately.
+
+[Read more in the Sui Docs →](https://docs.sui.io/references/sui-glossary#finality)
+
 ### Frontier Flow
 
 *dApps & tools, Smart Assemblies*
@@ -258,9 +274,11 @@ An authentication method requiring two or more independent proofs of identity, s
 
 ### Multisig
 
-*Wallet & identity, Sui & Move · also: multi-signature*
+*Wallet & identity, Sui & Move · also: multi-signature, multi-sig*
 
 An account configuration that requires a threshold of independent signers (such as 2-of-3) to authorize a transaction before it executes. On Sui, native multisig accounts protect high-value treasuries and privileged objects like `UpgradeCap` from single-device compromise.
+
+[Read more in the Sui Docs →](https://docs.sui.io/develop/transactions/transaction-auth/multisig)
 
 ### MVR
 

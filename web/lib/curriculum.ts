@@ -62,17 +62,44 @@ function lessonFiles() {
   return files;
 }
 
+export interface Flashcard {
+  question: string;
+  answer: string;
+}
+
+function extractCheckYourUnderstanding(rawBody: string): { body: string; flashcards: Flashcard[] } {
+  const normalized = rawBody.replace(/\r\n/g, "\n");
+  const sectionMatch = normalized.match(/(?:^|\n)## Check Your Understanding\s*\n([\s\S]*?)(?=\n## |\s*$)/);
+  if (!sectionMatch) return { body: rawBody, flashcards: [] };
+
+  const flashcards: Flashcard[] = [];
+  const detailsRe = /<details>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g;
+  for (const match of sectionMatch[1].matchAll(detailsRe)) {
+    const question = match[1].replace(/^\d+\.\s*/, "").trim();
+    const answer = match[2].trim();
+    if (question && answer) flashcards.push({ question, answer });
+  }
+
+  if (flashcards.length === 0) return { body: rawBody, flashcards: [] };
+
+  const body = normalized.replace(sectionMatch[0], sectionMatch[0].startsWith("\n") ? "\n" : "").replace(/\n{3,}/g, "\n\n").trim();
+  return { body, flashcards };
+}
+
 function readLesson(name: string, files: Map<string, string>, from: string) {
   const file = files.get(name);
   if (!file) throw new Error(`${from}: no lesson in curriculum/lessons/ is named ${name}`);
   const text = read(`lessons/${file}`, from);
   const [, front = "", body = text] = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/) ?? [];
   const meta = parse(front);
+  const cleanedBody = body.replace(/^# .+(?:\r?\n|$)/m, "").trim();
+  const extracted = extractCheckYourUnderstanding(cleanedBody);
   return {
     title: body.match(/^# (.+)$/m)?.[1].trim() ?? name,
     description: String(meta?.description ?? ""),
     duration: meta?.duration ? String(meta.duration) : undefined,
-    body: body.replace(/^# .+(?:\r?\n|$)/m, "").trim(),
+    body: extracted.body,
+    flashcards: extracted.flashcards,
   };
 }
 
@@ -83,6 +110,7 @@ export interface LessonContent {
   duration?: string;
   /** Markdown body with frontmatter and the leading H1 removed */
   body: string;
+  flashcards?: Flashcard[];
 }
 
 /** A lesson's metadata and Markdown body, by file name. */
@@ -92,7 +120,12 @@ export const getLesson = cache((slug: string): LessonContent => {
 });
 
 export interface CourseOutline extends Omit<Course, "modules"> {
-  modules: { slug: string; title: string; description?: string; lessons: { slug: string; title: string; duration?: string }[] }[];
+  modules: {
+    slug: string;
+    title: string;
+    description?: string;
+    lessons: { slug: string; title: string; duration?: string; flashcards?: Flashcard[] }[];
+  }[];
 }
 
 /** A course with its lessons' titles and lengths, for the lesson view. Read once a render, for the layout and the page's metadata. */
@@ -107,8 +140,8 @@ export const getCourseOutline = cache((slug: string): CourseOutline => {
       title: module.title,
       description: module.description,
       lessons: module.lessons.map((lesson) => {
-        const { title, duration } = readLesson(lesson, files, `curriculum/modules/${module.slug}.yaml`);
-        return { slug: lesson, title, duration };
+        const { title, duration, flashcards } = readLesson(lesson, files, `curriculum/modules/${module.slug}.yaml`);
+        return { slug: lesson, title, duration, flashcards };
       }),
     })),
   };

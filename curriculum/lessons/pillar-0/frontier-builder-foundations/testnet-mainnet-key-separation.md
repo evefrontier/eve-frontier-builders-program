@@ -49,11 +49,7 @@ Follow strict environment separation from day one:
 
 1. **Separate mnemonics per environment:** Generate completely independent keypairs/mnemonics for `localnet`, `testnet`, and `mainnet` (never derive Testnet and Mainnet accounts from the same seed phrase).
 2. **Separate browser profiles:** Keep a dedicated "Dev / Testnet" browser profile with Testnet wallets and dev extensions, completely isolated from your personal / Mainnet wallet profile.
-3. **Verify your CLI context before every publish:** Always check active network and address before running privileged commands:
-   ```bash
-   sui client active-env
-   sui client active-address
-   ```
+3. **Verify your CLI context before every publish:** Always check the active network and address (`sui client active-env` and `sui client active-address`) before running privileged commands.
 4. **Keep Mainnet keys off dev laptops:** For live Mainnet / Stillness deployments and high-value accounts, use hardware-backed signing or a Sui [Multisig](glossary:multisig) rather than a plaintext key inside `~/.sui/sui_config/sui.keystore`.
 
 ## Key Takeaways
@@ -87,6 +83,8 @@ Run `sui client active-env` and `sui client active-address` to confirm you are d
 
 ## References
 
-- Mysten Labs, *Intent Signing, Transaction Data & Key Management Documentation* (`docs.sui.io`)
-- Ethereum Improvement Proposals, *EIP-155 (Simple Replay Attack Protection)* and *EIP-712 (Typed Structured Data Hashing and Signing)*
-- Zellic & OtterSec, *Sui & Cross-Network Signature Replay Audit Findings*
+- Buterin, V. (2016) *EIP-155: Simple Replay Attack Protection*. Available at: [https://eips.ethereum.org/EIPS/eip-155](https://eips.ethereum.org/EIPS/eip-155) (Accessed: 29 November 2026).
+- Logvinov, R. (2017) *EIP-712: Typed Structured Data Hashing and Signing*. Available at: [https://eips.ethereum.org/EIPS/eip-712](https://eips.ethereum.org/EIPS/eip-712) (Accessed: 29 November 2026).
+- Mysten Labs (n.d.) *Intent Signing*. Available at: [https://docs.sui.io/develop/transactions/transaction-auth/intent-signing](https://docs.sui.io/develop/transactions/transaction-auth/intent-signing) (Accessed: 29 November 2026).
+- OtterSec (n.d.) *Blockchain Security Audits and Research*. Available at: [https://osec.io/](https://osec.io/) (Accessed: 29 November 2026).
+- Zellic (n.d.) *Security Research Blog*. Available at: [https://www.zellic.io/blog/](https://www.zellic.io/blog/) (Accessed: 29 November 2026).
