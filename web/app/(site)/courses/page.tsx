@@ -12,7 +12,7 @@ export default function Courses() {
     <main className="grid gap-l pt-m pb-section">
       <section className="wrap grid gap-s">
         <div className="grid gap-xs">
-          <Tag>Curriculum</Tag>
+          <p className="font-heading text-step--2 font-bold tracking-[0.08em] text-muted uppercase">Curriculum</p>
           <h1 className="font-heading text-step-4 leading-tight font-bold">Courses</h1>
           <p className="max-w-160 text-step-0 text-muted">
             Every course, in the order we suggest if you are starting from zero.

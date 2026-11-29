@@ -295,7 +295,7 @@ export function InventoryWorkbench({
   const [trace, setTrace] = useState<string>(RULE_NODE_ID);
   const [caseEval, setCaseEval] = useState<CaseEvaluation | null>(null);
   const [canvasMessage, setCanvasMessage] = useState<string>("");
-  const [dragPositions, setDragPositions] = useState<Record<string, { x: number; y: number }>>({});
+  const [flowLayout, setFlowLayout] = useState<InventoryFlowNode[]>([]);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -364,7 +364,14 @@ export function InventoryWorkbench({
         setShuffleSeed(Math.floor(Math.random() * 0xffffffff));
         setCaseEval(null);
         setCanvasMessage("");
-        setDragPositions({});
+        setFlowLayout((current) =>
+          current
+            .filter((node) => node.id === RULE_NODE_ID || next.state.placed.includes(node.id as ItemNodeId))
+            .map((node) => ({
+              ...node,
+              position: next.state.positions[node.id] ?? node.position,
+            })),
+        );
         setTrace(RULE_NODE_ID);
         requestAnimationFrame(() => {
           flowRef.current?.fitView({ padding: 0.16, duration: 0 });
@@ -394,7 +401,12 @@ export function InventoryWorkbench({
       } else if (action.type === "layout" || action.type === "move") {
         setCanvasMessage(next.message);
         if (action.type === "layout") {
-          setDragPositions({});
+          setFlowLayout((current) =>
+            current.map((node) => ({
+              ...node,
+              position: next.state.positions[node.id] ?? node.position,
+            })),
+          );
           requestAnimationFrame(() => {
             flowRef.current?.fitView({ padding: 0.16, duration: 0 });
           });
@@ -427,28 +439,44 @@ export function InventoryWorkbench({
 
   const fuelNodes = exercise.graph.nodes;
 
-  const nodes: InventoryFlowNode[] = graph.nodes
-    .filter((node) => node.id === RULE_NODE_ID || state.placed.includes(node.id as ItemNodeId))
-    .map((node) => {
-      const fuel = fuelNodes.find((f) => f.id === node.id);
-      const connected = fuel ? state.selected === fuel.id : state.selected !== null;
-      return {
-        id: node.id,
-        type: "inventory",
-        position: dragPositions[node.id] ?? node.position,
-        selected: node.id === trace,
-        deletable: Boolean(fuel),
-        ariaLabel: fuel?.label ?? "Deposit rule",
-        data: {
-          kind: fuel ? "item-type" : "deposit-rule",
-          label: fuel?.label ?? "Deposit rule",
-          value: fuel?.typeId,
-          iconSrc: fuel?.icon,
-          connected,
+  const visibleGraphNodes = useMemo(
+    () => graph.nodes.filter((node) => node.id === RULE_NODE_ID || state.placed.includes(node.id as ItemNodeId)),
+    [graph.nodes, state.placed],
+  );
+
+  const reconcileLayout = useCallback(
+    (current: InventoryFlowNode[]): InventoryFlowNode[] => {
+      const byId = new Map(current.map((node) => [node.id, node]));
+      return visibleGraphNodes.map((node) => {
+        const existing = byId.get(node.id);
+        const fuel = fuelNodes.find((f) => f.id === node.id);
+        const connected = fuel ? state.selected === fuel.id : state.selected !== null;
+        return {
+          ...(existing ?? {
+            id: node.id,
+            type: "inventory" as const,
+            position: node.position,
+          }),
+          id: node.id,
+          type: "inventory" as const,
           selected: node.id === trace,
-        },
-      };
-    });
+          deletable: Boolean(fuel),
+          ariaLabel: fuel?.label ?? "Deposit rule",
+          data: {
+            kind: fuel ? "item-type" : "deposit-rule",
+            label: fuel?.label ?? "Deposit rule",
+            value: fuel?.typeId,
+            iconSrc: fuel?.icon,
+            connected,
+            selected: node.id === trace,
+          },
+        };
+      });
+    },
+    [visibleGraphNodes, fuelNodes, state.selected, trace],
+  );
+
+  const nodes: InventoryFlowNode[] = useMemo(() => reconcileLayout(flowLayout), [reconcileLayout, flowLayout]);
 
   const edges: InventoryFlowEdge[] = graph.edges.map((edge) => ({
     ...edge,
@@ -493,9 +521,9 @@ export function InventoryWorkbench({
         : "This fuel is not connected.";
 
   const workspacePanel = (
-    <div className="flex min-h-full flex-1 flex-col gap-s p-s text-foreground">
+    <div className="flex min-h-full flex-col gap-s p-s text-foreground">
       {/* Toolbox + Interactive React Flow canvas */}
-      <div className="flex flex-1 flex-col gap-xs">
+      <div className="flex flex-col gap-xs">
         <section
           aria-label="Node toolbox"
           className="grid gap-1.5 border border-line bg-background p-xs"
@@ -554,7 +582,7 @@ export function InventoryWorkbench({
         <div
           ref={canvasRef}
           className={cn(
-            "relative min-h-72 flex-1 min-w-0 border bg-background transition-colors lg:min-h-96",
+            "relative h-[clamp(18rem,44dvh,28rem)] flex-none min-w-0 border bg-background transition-colors",
             isDragOver ? "border-accent-text" : "border-control-line",
             wiringStyles.canvas,
           )}
@@ -602,28 +630,32 @@ export function InventoryWorkbench({
               edgesReconnectable={false}
               deleteKeyCode={["Backspace", "Delete"]}
               onNodesChange={(changes) => {
-                for (const change of changes) {
-                  if (change.type === "remove" && (ITEM_NODE_IDS as readonly string[]).includes(change.id)) {
+                const moved: Array<{ id: string; position: { x: number; y: number } }> = [];
+                for (const change of changes.getByType("remove")) {
+                  if ((ITEM_NODE_IDS as readonly string[]).includes(change.id)) {
                     dispatch({ type: "unplace", id: change.id as ItemNodeId });
                     if (trace === change.id) setTrace(RULE_NODE_ID);
-                    continue;
+                  } else {
+                    changes.remove(change);
                   }
-                  if (change.type !== "position") continue;
-                  if (change.position && change.dragging) {
-                    const pos = change.position;
-                    setDragPositions((current) => ({ ...current, [change.id]: pos }));
-                  } else if (change.dragging === false) {
-                    const finalPos = change.position ?? dragPositions[change.id];
-                    setDragPositions((current) => {
-                      if (!(change.id in current)) return current;
-                      const rest = { ...current };
-                      delete rest[change.id];
-                      return rest;
-                    });
-                    if (finalPos) {
-                      dispatch({ type: "move", id: change.id, position: finalPos });
+                }
+                for (const change of changes.getByType("position")) {
+                  if (change.dragging === false) {
+                    const rawPos = change.position ?? nodes.find((n) => n.id === change.id)?.position;
+                    if (rawPos && Number.isFinite(rawPos.x) && Number.isFinite(rawPos.y)) {
+                      moved.push({
+                        id: change.id,
+                        position: {
+                          x: Math.max(-1800, Math.min(1800, Math.round(rawPos.x))),
+                          y: Math.max(-1800, Math.min(1800, Math.round(rawPos.y))),
+                        },
+                      });
                     }
                   }
+                }
+                setFlowLayout((current) => changes.applyTo(reconcileLayout(current)));
+                for (const entry of moved) {
+                  dispatch({ type: "move", id: entry.id, position: entry.position });
                 }
               }}
               onEdgesChange={(changes) => {

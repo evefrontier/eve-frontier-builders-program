@@ -33,8 +33,8 @@ type MobileTab = "lesson" | "canvas" | "rail";
 
 const SIDE = "bg-card bg-grain";
 
-const LESSON_DEFAULT = 420;
-const LESSON_MIN = 320;
+const LESSON_MIN = 360;
+const LESSON_DEFAULT_CSS = "clamp(360px, 34vw, 680px)";
 const WORKSPACE_MIN = 420;
 const RAIL = 300;
 const GRIP = 7;
@@ -50,9 +50,9 @@ function numbered(course: CourseOutline) {
 
 /**
  * Workspace-first lesson shell for Low-Code interactive lessons:
- * - Left column (smaller, resizable): lesson prose + steps/questions
- * - Center primary pane (flex-1): Toolbox, React Flow canvas, and live Generated Move
- * - Right drawer (collapsible, closed by default on desktop): course/lesson navigation
+ * - Left collapsible rail (closed by default on desktop): course/lesson navigation
+ * - Middle column (~1/3 default width, user-resizable): lesson prose + steps/questions
+ * - Right primary pane (flex-1): Toolbox, React Flow canvas, and live Generated Move
  * - Mobile (< lg): full-height tab switcher between Lesson, Canvas, and Lessons
  */
 export function LowCodeLessonView({ course, children, workspace, className }: LowCodeLessonViewProps) {
@@ -67,7 +67,7 @@ export function LowCodeLessonView({ course, children, workspace, className }: Lo
   const railId = `${id}-rail`;
 
   const [showRail, setShowRail] = useState(false);
-  const [lessonWidth, setLessonWidth] = useState(LESSON_DEFAULT);
+  const [lessonWidth, setLessonWidth] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>("lesson");
   const [workspaceHost, setWorkspaceHost] = useState<HTMLDivElement | null>(null);
@@ -102,7 +102,13 @@ export function LowCodeLessonView({ course, children, workspace, className }: Lo
 
   const toggleRail = () => {
     const panes = document.getElementById(railId)?.parentElement;
-    if (!showRail && panes) setLessonWidth(fitLessonWidth(lessonWidth, panes, true));
+    if (!showRail && panes) {
+      const currentWidth = lessonWidth ?? document.getElementById(lessonId)?.offsetWidth;
+      if (currentWidth) {
+        const fitted = fitLessonWidth(currentWidth, panes, true);
+        if (fitted < currentWidth) setLessonWidth(fitted);
+      }
+    }
     setShowRail((openNow) => !openNow);
   };
 
@@ -110,13 +116,18 @@ export function LowCodeLessonView({ course, children, workspace, className }: Lo
     if (event.button !== 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    const currentWidth = document.getElementById(lessonId)?.offsetWidth;
+    if (currentWidth && lessonWidth === null) {
+      setLessonWidth(currentWidth);
+    }
     setDragging(true);
   };
 
   const onGripMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const panes = event.currentTarget.parentElement;
     if (dragging && panes) {
-      setLessonWidth(fitLessonWidth(event.clientX - panes.getBoundingClientRect().left, panes));
+      const offsetLeft = panes.getBoundingClientRect().left + (showRail ? RAIL : 0);
+      setLessonWidth(fitLessonWidth(event.clientX - offsetLeft, panes));
     }
   };
 
@@ -140,7 +151,7 @@ export function LowCodeLessonView({ course, children, workspace, className }: Lo
       className={cn("grid h-dvh w-full grid-cols-1 grid-rows-[auto_1fr_auto] lg:grid-rows-[auto_1fr]", className)}
       style={
         {
-          "--lc-lesson": `${lessonWidth}px`,
+          "--lc-lesson": lessonWidth !== null ? `${lessonWidth}px` : LESSON_DEFAULT_CSS,
           "--lc-lesson-min": `${LESSON_MIN}px`,
           "--lc-workspace-min": `${WORKSPACE_MIN}px`,
           "--lc-grip": `${GRIP}px`,
@@ -161,101 +172,45 @@ export function LowCodeLessonView({ course, children, workspace, className }: Lo
           <span className="max-sm:sr-only">Course</span>
         </Link>
 
+        <button
+          type="button"
+          aria-expanded={showRail}
+          aria-controls={railId}
+          onClick={toggleRail}
+          className={cn(
+            "hidden h-9 flex-none cursor-pointer items-center gap-2 border px-3 font-heading text-step--2 font-bold tracking-[0.06em] uppercase transition-colors lg:inline-flex",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+            showRail
+              ? "border-accent-text bg-card text-foreground"
+              : "border-line bg-background text-muted hover:border-control-line hover:text-foreground",
+          )}
+        >
+          <span
+            className={cn(
+              navStyles.lamp,
+              "h-3.5 w-2",
+              showRail ? "[--nav-lamp:var(--color-accent)]" : "[--nav-lamp:currentColor]",
+            )}
+            aria-hidden="true"
+          />
+          Lessons
+        </button>
+
         <p className="min-w-0 truncate font-heading text-step--1 font-bold">{course.title}</p>
 
         <div className="ml-auto flex flex-none items-center gap-s">
-          <button
-            type="button"
-            aria-expanded={showRail}
-            aria-controls={railId}
-            onClick={toggleRail}
-            className={cn(
-              "hidden h-9 cursor-pointer items-center gap-2 border px-3 font-heading text-step--2 font-bold tracking-[0.06em] uppercase transition-colors lg:inline-flex",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
-              showRail
-                ? "border-accent-text bg-card text-foreground"
-                : "border-line bg-background text-muted hover:border-control-line hover:text-foreground",
-            )}
-          >
-            <span
-              className={cn(
-                navStyles.lamp,
-                "h-3.5 w-2",
-                showRail ? "[--nav-lamp:var(--color-accent)]" : "[--nav-lamp:currentColor]",
-              )}
-              aria-hidden="true"
-            />
-            Lessons
-          </button>
           <ThemeToggle />
         </div>
       </header>
 
-      {/* Main panes: Left Lesson+Questions | Grip | Center Workspace | Right Collapsible Rail */}
+      {/* Main panes: Left Collapsible Rail | Lesson+Questions | Grip | Primary Workspace */}
       <div
         className={cn(
           "relative grid min-h-0 grid-cols-1 overflow-clip",
-          "lg:grid-cols-[minmax(var(--lc-lesson-min),var(--lc-lesson))_var(--lc-grip)_minmax(var(--lc-workspace-min),1fr)_var(--lc-rail)]",
+          "lg:grid-cols-[var(--lc-rail)_minmax(var(--lc-lesson-min),var(--lc-lesson))_var(--lc-grip)_minmax(var(--lc-workspace-min),1fr)]",
         )}
       >
-        {/* Left column: Lesson prose + Questions */}
-        <main
-          id={lessonId}
-          className={cn("min-h-0 min-w-0 lg:border-r lg:border-line", mobileTab !== "lesson" && "max-lg:hidden")}
-        >
-          <Pane key={lesson}>
-            <div className="grid gap-s px-s pt-s pb-xl">
-              <hgroup className="grid gap-2xs">
-                {current && (
-                  <p className="text-step--2 font-bold tracking-[0.08em] text-muted uppercase">
-                    Module {current.number} · {current.title}
-                  </p>
-                )}
-                <h1 className="font-heading text-step-2 font-bold">{here?.title ?? lesson}</h1>
-                {here?.duration && <p className="text-step--2 text-muted">{here.duration}</p>}
-              </hgroup>
-              <WorkbenchHostContext.Provider value={workspaceHost}>{children}</WorkbenchHostContext.Provider>
-            </div>
-          </Pane>
-        </main>
-
-        {/* Resize divider */}
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize lesson column"
-          aria-controls={lessonId}
-          aria-valuenow={lessonWidth}
-          aria-valuemin={LESSON_MIN}
-          aria-valuetext={`${lessonWidth} pixels`}
-          tabIndex={0}
-          data-drag={dragging || undefined}
-          onPointerDown={onGripDown}
-          onPointerMove={onGripMove}
-          onLostPointerCapture={() => setDragging(false)}
-          onKeyDown={onGripKey}
-          className={cn(
-            "relative cursor-col-resize touch-none bg-line max-lg:hidden forced-colors:bg-[CanvasText]",
-            "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground",
-            styles.grip,
-          )}
-        />
-
-        {/* Center primary pane: Toolbox + React Flow Canvas + Generated Move */}
-        <aside
-          id={workspaceId}
-          aria-label="Low-code workspace"
-          tabIndex={-1}
-          className={cn("flex min-h-0 min-w-0 flex-col outline-none", SIDE, mobileTab !== "canvas" && "max-lg:hidden")}
-        >
-          <Pane>
-            <div ref={setWorkspaceHost} className="flex min-h-full flex-col">
-              {workspace}
-            </div>
-          </Pane>
-        </aside>
-
-        {/* Right collapsible rail: Course / Lesson navigation */}
+        {/* Left collapsible rail: Course / Lesson navigation */}
         <nav
           id={railId}
           aria-label="Lessons"
@@ -264,7 +219,7 @@ export function LowCodeLessonView({ course, children, workspace, className }: Lo
           className={cn(
             "min-h-0 min-w-0 outline-none",
             SIDE,
-            "lg:border-l lg:border-line",
+            "lg:border-r lg:border-line",
             !showRail && "lg:invisible",
             mobileTab !== "rail" && "max-lg:hidden",
           )}
@@ -292,6 +247,63 @@ export function LowCodeLessonView({ course, children, workspace, className }: Lo
             </Accordion>
           </Pane>
         </nav>
+
+        {/* Lesson column: Lesson prose + Questions */}
+        <main
+          id={lessonId}
+          className={cn("min-h-0 min-w-0", mobileTab !== "lesson" && "max-lg:hidden")}
+        >
+          <Pane key={lesson}>
+            <div className="grid gap-s px-s pt-s pb-xl">
+              <hgroup className="grid gap-2xs">
+                {current && (
+                  <p className="text-step--2 font-bold tracking-[0.08em] text-muted uppercase">
+                    Module {current.number} · {current.title}
+                  </p>
+                )}
+                <h1 className="font-heading text-step-2 font-bold">{here?.title ?? lesson}</h1>
+                {here?.duration && <p className="text-step--2 text-muted">{here.duration}</p>}
+              </hgroup>
+              <WorkbenchHostContext.Provider value={workspaceHost}>{children}</WorkbenchHostContext.Provider>
+            </div>
+          </Pane>
+        </main>
+
+        {/* Resize divider */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize lesson and workspace split"
+          aria-controls={lessonId}
+          aria-valuenow={lessonWidth ?? undefined}
+          aria-valuemin={LESSON_MIN}
+          aria-valuetext={lessonWidth !== null ? `${lessonWidth} pixels` : "One third of screen width"}
+          tabIndex={0}
+          data-drag={dragging || undefined}
+          onPointerDown={onGripDown}
+          onPointerMove={onGripMove}
+          onLostPointerCapture={() => setDragging(false)}
+          onKeyDown={onGripKey}
+          className={cn(
+            "relative cursor-col-resize touch-none bg-line transition-colors hover:bg-control-line data-[drag]:bg-accent max-lg:hidden forced-colors:bg-[CanvasText]",
+            "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground",
+            styles.grip,
+          )}
+        />
+
+        {/* Primary pane: Toolbox + React Flow Canvas + Generated Move */}
+        <aside
+          id={workspaceId}
+          aria-label="Low-code workspace"
+          tabIndex={-1}
+          className={cn("flex min-h-0 min-w-0 flex-col outline-none", SIDE, mobileTab !== "canvas" && "max-lg:hidden")}
+        >
+          <Pane>
+            <div ref={setWorkspaceHost} className="flex min-h-full flex-col">
+              {workspace}
+            </div>
+          </Pane>
+        </aside>
       </div>
 
       {/* Mobile full-height tab bar */}

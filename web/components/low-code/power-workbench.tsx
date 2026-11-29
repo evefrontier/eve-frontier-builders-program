@@ -273,7 +273,7 @@ export function PowerWorkbench({
   const [trace, setTrace] = useState<string>(REQUEST_NODE_ID);
   const [caseEval, setCaseEval] = useState<PowerCaseEvaluation | null>(null);
   const [canvasMessage, setCanvasMessage] = useState<string>("");
-  const [dragPositions, setDragPositions] = useState<Record<string, { x: number; y: number }>>({});
+  const [flowLayout, setFlowLayout] = useState<PowerFlowNode[]>([]);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -340,7 +340,14 @@ export function PowerWorkbench({
         setShuffleSeed(Math.floor(Math.random() * 0xffffffff));
         setCaseEval(null);
         setCanvasMessage("");
-        setDragPositions({});
+        setFlowLayout((current) =>
+          current
+            .filter((node) => node.id === REQUEST_NODE_ID || next.state.placed.includes(node.id as PowerOperationId))
+            .map((node) => ({
+              ...node,
+              position: next.state.positions[node.id] ?? node.position,
+            })),
+        );
         setTrace(REQUEST_NODE_ID);
         requestAnimationFrame(() => {
           flowRef.current?.fitView({ padding: 0.16, duration: 0 });
@@ -370,7 +377,12 @@ export function PowerWorkbench({
       } else if (action.type === "layout" || action.type === "move") {
         setCanvasMessage(next.message);
         if (action.type === "layout") {
-          setDragPositions({});
+          setFlowLayout((current) =>
+            current.map((node) => ({
+              ...node,
+              position: next.state.positions[node.id] ?? node.position,
+            })),
+          );
           requestAnimationFrame(() => {
             flowRef.current?.fitView({ padding: 0.16, duration: 0 });
           });
@@ -404,60 +416,80 @@ export function PowerWorkbench({
   const opNodes = exercise.graph.nodes;
   const requestNode = exercise.graph.request;
 
-  const nodes: PowerFlowNode[] = graph.nodes
-    .filter((node) => node.id === REQUEST_NODE_ID || state.placed.includes(node.id as PowerOperationId))
-    .map((node) => {
-      const op = opNodes.find((entry) => entry.id === node.id);
-      if (op) {
-        const connected = state.selected === op.id;
+  const visibleGraphNodes = useMemo(
+    () => graph.nodes.filter((node) => node.id === REQUEST_NODE_ID || state.placed.includes(node.id as PowerOperationId)),
+    [graph.nodes, state.placed],
+  );
+
+  const reconcileLayout = useCallback(
+    (current: PowerFlowNode[]): PowerFlowNode[] => {
+      const byId = new Map(current.map((node) => [node.id, node]));
+      return visibleGraphNodes.map((node) => {
+        const existing = byId.get(node.id);
+        const op = opNodes.find((entry) => entry.id === node.id);
+        if (op) {
+          const connected = state.selected === op.id;
+          return {
+            ...(existing ?? {
+              id: node.id,
+              type: "power" as const,
+              position: node.position,
+            }),
+            id: node.id,
+            type: "power" as const,
+            selected: node.id === trace,
+            deletable: true,
+            ariaLabel: op.label,
+            data: {
+              kind: "power-op",
+              spec: {
+                title: op.label,
+                symbol: op.symbol,
+                symbolHref: op.symbolHref,
+                summary: op.summary,
+                accent: "execution",
+                hasExecOut: true,
+              },
+              connected,
+              selected: node.id === trace,
+              ariaHandleLabel: `${op.label} request output`,
+            },
+          };
+        }
+
+        const connected = state.selected !== null;
         return {
+          ...(existing ?? {
+            id: node.id,
+            type: "power" as const,
+            position: node.position,
+          }),
           id: node.id,
-          type: "power",
-          position: dragPositions[node.id] ?? node.position,
+          type: "power" as const,
           selected: node.id === trace,
-          deletable: true,
-          ariaLabel: op.label,
+          deletable: false,
+          ariaLabel: requestNode.title,
           data: {
-            kind: "power-op",
+            kind: "power-request",
             spec: {
-              title: op.label,
-              symbol: op.symbol,
-              symbolHref: op.symbolHref,
-              summary: op.summary,
+              title: requestNode.title,
+              symbol: requestNode.symbol,
+              symbolHref: requestNode.symbolHref,
+              summary: requestNode.summary,
               accent: "execution",
-              hasExecOut: true,
+              hasExecIn: true,
             },
             connected,
             selected: node.id === trace,
-            ariaHandleLabel: `${op.label} request output`,
+            ariaHandleLabel: `${requestNode.title} input`,
           },
         };
-      }
+      });
+    },
+    [visibleGraphNodes, opNodes, requestNode, state.selected, trace],
+  );
 
-      const connected = state.selected !== null;
-      return {
-        id: node.id,
-        type: "power",
-        position: dragPositions[node.id] ?? node.position,
-        selected: node.id === trace,
-        deletable: false,
-        ariaLabel: requestNode.title,
-        data: {
-          kind: "power-request",
-          spec: {
-            title: requestNode.title,
-            symbol: requestNode.symbol,
-            symbolHref: requestNode.symbolHref,
-            summary: requestNode.summary,
-            accent: "execution",
-            hasExecIn: true,
-          },
-          connected,
-          selected: node.id === trace,
-          ariaHandleLabel: `${requestNode.title} input`,
-        },
-      };
-    });
+  const nodes: PowerFlowNode[] = useMemo(() => reconcileLayout(flowLayout), [reconcileLayout, flowLayout]);
 
   const edges: PowerFlowEdge[] = graph.edges.map((edge) => ({
     ...edge,
@@ -502,9 +534,9 @@ export function PowerWorkbench({
         : "This operation is not connected.";
 
   const workspacePanel = (
-    <div className="flex min-h-full flex-1 flex-col gap-s p-s text-foreground">
+    <div className="flex min-h-full flex-col gap-s p-s text-foreground">
       {/* Toolbox + Interactive React Flow canvas */}
-      <div className="flex flex-1 flex-col gap-xs">
+      <div className="flex flex-col gap-xs">
         <section
           aria-label="Node toolbox"
           className="grid gap-1.5 border border-line bg-background p-xs"
@@ -562,7 +594,7 @@ export function PowerWorkbench({
         <div
           ref={canvasRef}
           className={cn(
-            "relative min-h-72 flex-1 min-w-0 border bg-background transition-colors lg:min-h-96",
+            "relative h-[clamp(18rem,44dvh,28rem)] flex-none min-w-0 border bg-background transition-colors",
             isDragOver ? "border-accent-text" : "border-control-line",
             wiringStyles.canvas,
           )}
@@ -610,28 +642,32 @@ export function PowerWorkbench({
               edgesReconnectable={false}
               deleteKeyCode={["Backspace", "Delete"]}
               onNodesChange={(changes) => {
-                for (const change of changes) {
-                  if (change.type === "remove" && (POWER_OPERATION_IDS as readonly string[]).includes(change.id)) {
+                const moved: Array<{ id: string; position: { x: number; y: number } }> = [];
+                for (const change of changes.getByType("remove")) {
+                  if ((POWER_OPERATION_IDS as readonly string[]).includes(change.id)) {
                     dispatch({ type: "unplace", id: change.id as PowerOperationId });
                     if (trace === change.id) setTrace(REQUEST_NODE_ID);
-                    continue;
+                  } else {
+                    changes.remove(change);
                   }
-                  if (change.type !== "position") continue;
-                  if (change.position && change.dragging) {
-                    const pos = change.position;
-                    setDragPositions((current) => ({ ...current, [change.id]: pos }));
-                  } else if (change.dragging === false) {
-                    const finalPos = change.position ?? dragPositions[change.id];
-                    setDragPositions((current) => {
-                      if (!(change.id in current)) return current;
-                      const rest = { ...current };
-                      delete rest[change.id];
-                      return rest;
-                    });
-                    if (finalPos) {
-                      dispatch({ type: "move", id: change.id, position: finalPos });
+                }
+                for (const change of changes.getByType("position")) {
+                  if (change.dragging === false) {
+                    const rawPos = change.position ?? nodes.find((n) => n.id === change.id)?.position;
+                    if (rawPos && Number.isFinite(rawPos.x) && Number.isFinite(rawPos.y)) {
+                      moved.push({
+                        id: change.id,
+                        position: {
+                          x: Math.max(-1800, Math.min(1800, Math.round(rawPos.x))),
+                          y: Math.max(-1800, Math.min(1800, Math.round(rawPos.y))),
+                        },
+                      });
                     }
                   }
+                }
+                setFlowLayout((current) => changes.applyTo(reconcileLayout(current)));
+                for (const entry of moved) {
+                  dispatch({ type: "move", id: entry.id, position: entry.position });
                 }
               }}
               onEdgesChange={(changes) => {
