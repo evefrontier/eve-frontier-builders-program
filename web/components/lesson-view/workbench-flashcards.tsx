@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, Plate } from "@/components/ui";
 import type { Flashcard } from "@/lib/curriculum";
-import { renderInline } from "./lesson-content";
+import { Markdown } from "./lesson-content";
 import { useOpenWorkbench } from "./workbench-context";
 
 /** Interactive flashcard deck rendered inside the Workbench pane. */
@@ -36,16 +36,14 @@ export function WorkbenchFlashcards({ flashcards }: { flashcards: Flashcard[] })
       <Plate corners="tr-bl" cut="sm" className="grid min-w-0 gap-s p-s">
         <div className="grid min-w-0 gap-2xs">
           <p className="text-step--3 font-bold tracking-[0.08em] text-muted uppercase">Question</p>
-          <p className="text-step--1 leading-relaxed text-foreground">{renderInline(current.question)}</p>
+          <p className="text-step--1 leading-relaxed text-foreground"><Markdown inline>{current.question}</Markdown></p>
         </div>
 
         {revealed ? (
           <div className="grid min-w-0 gap-2xs border-t border-line pt-s">
             <p className="text-step--3 font-bold tracking-[0.08em] text-accent-text uppercase">Answer</p>
             <div className="grid min-w-0 gap-2xs text-step--1 leading-relaxed text-foreground">
-              {current.answer.split(/\n\n+/).map((para, i) => (
-                <p key={i}>{renderInline(para.trim())}</p>
-              ))}
+              <Markdown>{current.answer}</Markdown>
             </div>
           </div>
         ) : null}
