@@ -1,0 +1,153 @@
+# Power grid control workbench exercise. All numeric quantities are decimal strings.
+schemaVersion: 1
+id: fuel-generators-and-module-power
+progressVersion: 2
+exercise: power-grid-rule
+graph:
+  nodes:
+    - id: request-online
+      kind: power-op
+      label: Request module online
+      symbol: grid_load::set_desired_state
+      symbolHref: https://github.com/evefrontier/world-contracts/blob/e1eff82e84f89d4ed66bbcfd5949c9f3a817bd99/contracts/power/sources/grid_load.move#L173-L194
+      summary: Set desired state to true, then settle and regrant.
+    - id: request-offline
+      kind: power-op
+      label: Request module offline
+      symbol: grid_load::set_desired_state
+      symbolHref: https://github.com/evefrontier/world-contracts/blob/e1eff82e84f89d4ed66bbcfd5949c9f3a817bd99/contracts/power/sources/grid_load.move#L173-L194
+      summary: Set desired state to false to withdraw demand.
+    - id: start-grid
+      kind: power-op
+      label: Turn grid on
+      symbol: power_grid::set_power_grid
+      symbolHref: https://github.com/evefrontier/world-contracts/blob/e1eff82e84f89d4ed66bbcfd5949c9f3a817bd99/contracts/power/sources/power_grid.move#L409-L421
+      summary: Explicitly switch a tripped or off grid back on.
+    - id: check-online
+      kind: power-op
+      label: Check power grant
+      symbol: grid_load::assert_online
+      symbolHref: https://github.com/evefrontier/world-contracts/blob/e1eff82e84f89d4ed66bbcfd5949c9f3a817bd99/contracts/power/sources/grid_load.move#L199-L212
+      summary: Settle fuel and abort unless the module holds its grant.
+  request:
+    id: power-request
+    kind: power-request
+    title: Power request
+    symbol: core::request::Request
+    symbolHref: https://github.com/evefrontier/world-contracts/blob/e1eff82e84f89d4ed66bbcfd5949c9f3a817bd99/contracts/power/sources/power_grid.move#L409-L421
+    summary: Execute the connected power call against this Entity request.
+  positions:
+    request-online:
+      x: 0
+      y: 0
+    request-offline:
+      x: 0
+      y: 165
+    start-grid:
+      x: 0
+      y: 330
+    check-online:
+      x: 0
+      y: 495
+    power-request:
+      x: 390
+      y: 245
+  initialSelection: null
+text:
+  eyebrow: Power grid rules
+  recapTitle: Desired state is not a grant.
+  recap: Request power with set_desired_state, restart a tripped grid with set_power_grid, and verify actual draw with assert_online.
+  noAnswer: Choose an answer, then check it.
+  caseHeading: Test how the grid responds.
+  casePrompt: Try a case to see when a firm load receives a grant and when it gets 0 MW.
+steps:
+  - id: request-power
+    title: Request module power
+    instruction: Add Request module online from the Toolbox and wire it to Power request.
+    context: "Scenario: The grid is on and supplies 10 MW. This firm module requires 12 MW."
+    question: After calling set_desired_state(..., true, clock), what happens?
+    choices:
+      - id: trips-zero
+        label: The module wants power, but the grid trips and grants 0 MW
+      - id: partial-ten
+        label: The module receives all 10 MW that the grid has available
+      - id: rejected-flag
+        label: The desired flag is rejected and stays false
+    rubric:
+      selection: request-online
+      answer: trips-zero
+      wrongSelection: Connect Request module online first so the code calls grid_load::set_desired_state(..., true, clock).
+      incorrect: Firm loads are all-or-nothing. set_desired_state stores desired = true, then regrant sees 12 MW > 10 MW and trips the grid to 0 MW. Try again.
+      correct: Right — set_desired_state stores desired = true, then regrant trips the grid because 12 MW exceeds the 10 MW supply.
+    cases: []
+  - id: restart-grid
+    title: Restart the tripped grid
+    instruction: "Re-wire the flow: add Turn grid on from the Toolbox and connect it to Power request."
+    context: "Scenario: The 12 MW load is off and remaining demand is 6 MW on a 10 MW grid, but the grid is still tripped."
+    question: Why does the owner need set_power_grid(..., true, clock)?
+    choices:
+      - id: explicit-restart
+        label: Turning off a load does not restart a tripped grid; the owner must switch the grid back on
+      - id: auto-restart
+        label: Turning off the excess load already restarted the grid automatically
+      - id: module-flag
+        label: set_power_grid turns on a single module rather than the whole grid
+    rubric:
+      selection: start-grid
+      answer: explicit-restart
+      wrongSelection: Connect Turn grid on first so the code calls power_grid::set_power_grid(..., true, clock).
+      incorrect: Disabling an excess load makes demand fit again, but a tripped grid stays off until the owner calls set_power_grid(..., true, clock). Try again.
+      correct: Right — set_power_grid switches the grid back on and regrants power to the remaining 6 MW load.
+    cases:
+      - fits
+      - overload
+      - still-tripped
+      - out-of-fuel
+  - id: check-power
+    title: Check an actual grant
+    instruction: "Re-wire the flow: add Check power grant from the Toolbox and connect it to Power request."
+    context: "Scenario: Another action requires a usable power grant via an OnlineRequirement. The module has desired = true, but 0 MW granted."
+    question: What does grid_load::assert_online do?
+    choices:
+      - id: aborts-check
+        label: It settles, regrants, and aborts because desired state is not a usable grant
+      - id: starts-grid
+        label: It switches the grid on so the module can draw power
+      - id: passes-desired
+        label: It passes as long as the module's desired state is true
+    rubric:
+      selection: check-online
+      answer: aborts-check
+      wrongSelection: Connect Check power grant first so the code calls grid_load::assert_online(entity, req, clock).
+      incorrect: assert_online never turns the grid on and never trusts the desired flag alone — it checks settled fuel and actual granted draw. Try again.
+      correct: Right — assert_online settles fuel, regrants, and aborts with ENoGrant (or EOutOfFuel) if the module does not hold its required draw.
+    cases: []
+cases:
+  - id: fits
+    label: Fits (6 MW / 10 MW)
+    gridOn: true
+    capacityMw: "10"
+    demandMw: "6"
+    hasFuel: true
+    detail: The grid is on, fueled, and 6 MW fits within 10 MW, so the firm module draws its full 6 MW.
+  - id: overload
+    label: Overload (12 MW / 10 MW)
+    gridOn: true
+    capacityMw: "10"
+    demandMw: "12"
+    hasFuel: true
+    detail: Desired firm demand (12 MW) exceeds 10 MW capacity. regrant trips the grid and every module drops to 0 MW.
+  - id: still-tripped
+    label: Still tripped (6 MW / 10 MW)
+    gridOn: false
+    capacityMw: "10"
+    demandMw: "6"
+    hasFuel: true
+    detail: Demand fits again, but the grid is still tripped. Modules stay at 0 MW until the owner calls set_power_grid(..., true, clock).
+  - id: out-of-fuel
+    label: Out of fuel
+    gridOn: true
+    capacityMw: "10"
+    demandMw: "6"
+    hasFuel: false
+    detail: Settling against the Clock sees no fuel left, so assert_online aborts with EOutOfFuel even if desired state is true.

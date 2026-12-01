@@ -70,6 +70,7 @@ export type InventoryExerciseDefinition = {
 
 export type InventoryLessonState = {
   lesson: number;
+  placed: ItemNodeId[];
   selected: ItemNodeId | null;
   answer: string | null;
   checked: boolean;
@@ -79,6 +80,8 @@ export type InventoryLessonState = {
 
 export type InventoryAction =
   | { type: "answer"; answer: string }
+  | { type: "place"; id: ItemNodeId; position?: { x: number; y: number } }
+  | { type: "unplace"; id: ItemNodeId }
   | { type: "connect"; selected: ItemNodeId | null }
   | { type: "check" }
   | { type: "continue" }
@@ -244,6 +247,7 @@ export function initialState(def: InventoryExerciseDefinition): InventoryLessonS
   const ids = nodeIdsFor(def);
   return {
     lesson: 1,
+    placed: def.graph.initialSelection ? [def.graph.initialSelection] : [],
     selected: def.graph.initialSelection,
     answer: null,
     checked: false,
@@ -284,14 +288,19 @@ export function graphFor(def: InventoryExerciseDefinition, state: InventoryLesso
 
 export function validateState(def: InventoryExerciseDefinition, s: unknown): s is InventoryLessonState {
   const ids = nodeIdsFor(def);
-  const selections: (string | null)[] = [null, ...def.graph.nodes.map((n) => n.id)];
+  const nodeIds = def.graph.nodes.map((n) => n.id);
+  const selections: (string | null)[] = [null, ...nodeIds];
   if (
-    !hasExactKeys(s, ["lesson", "selected", "answer", "checked", "complete", "positions"]) ||
+    !hasExactKeys(s, ["lesson", "placed", "selected", "answer", "checked", "complete", "positions"]) ||
     typeof s.lesson !== "number" ||
     !Number.isInteger(s.lesson) ||
     s.lesson < 1 ||
     s.lesson > def.steps.length ||
+    !Array.isArray(s.placed) ||
+    !s.placed.every((id: unknown) => typeof id === "string" && (nodeIds as string[]).includes(id)) ||
+    new Set(s.placed).size !== s.placed.length ||
     !selections.includes(s.selected as string | null) ||
+    (s.selected !== null && !s.placed.includes(s.selected)) ||
     typeof s.checked !== "boolean" ||
     typeof s.complete !== "boolean" ||
     !hasExactKeys(s.positions, ids) ||
@@ -364,11 +373,41 @@ export function transition(
         return unchanged("Choose one of the answers.");
       }
       return { state: { ...state, answer: action.answer, checked: false, complete: false }, message: "" };
-    case "connect":
+    case "place": {
+      if (!(ITEM_NODE_IDS as readonly string[]).includes(action.id)) {
+        return unchanged("Choose a prepared fuel brick from the toolbox.");
+      }
+      const nextPlaced = state.placed.includes(action.id) ? state.placed : [...state.placed, action.id];
+      const nextPositions =
+        action.position && validPosition(action.position)
+          ? { ...state.positions, [action.id]: action.position }
+          : state.positions;
+      return { state: { ...state, placed: nextPlaced, positions: nextPositions }, message: "" };
+    }
+    case "unplace": {
+      if (!state.placed.includes(action.id)) return { state, message: "" };
+      const removedWire = state.selected === action.id;
+      return {
+        state: {
+          ...state,
+          placed: state.placed.filter((id) => id !== action.id),
+          selected: removedWire ? null : state.selected,
+          checked: removedWire ? false : state.checked,
+          complete: removedWire ? false : state.complete,
+        },
+        message: "",
+      };
+    }
+    case "connect": {
       if (!selections.includes(action.selected)) {
         return unchanged("Connect a prepared type to the deposit rule.");
       }
-      return { state: { ...state, selected: action.selected, checked: false, complete: false }, message: "" };
+      const nextPlaced =
+        action.selected !== null && !state.placed.includes(action.selected)
+          ? [...state.placed, action.selected]
+          : state.placed;
+      return { state: { ...state, placed: nextPlaced, selected: action.selected, checked: false, complete: false }, message: "" };
+    }
     case "check": {
       const result = checkAnswer(def, state);
       return {

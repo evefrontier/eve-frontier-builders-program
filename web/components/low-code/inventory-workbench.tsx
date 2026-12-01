@@ -19,6 +19,7 @@ import {
   type ReactFlowInstance,
 } from "@xyflow/react";
 import "./canvas.css";
+import { LessonWorkbench } from "@/components/lesson-view/lesson-view";
 import { Button, Icon, Plate, Tag } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { EXTERNAL } from "@/lib/external";
@@ -29,6 +30,7 @@ import {
   type CustomOperationSpec,
 } from "./nodes";
 import { SourcePreview } from "./source-preview";
+import { shuffleChoices } from "./choices.mjs";
 import { generateInventoryRule } from "./inventory-generator.mjs";
 import {
   ITEM_NODE_IDS,
@@ -288,13 +290,15 @@ export function InventoryWorkbench({
   const state: InventoryLessonState = decoded.state;
 
   const [checkFeedback, setCheckFeedback] = useState<CheckFeedback | null>(null);
+  const [shuffleSeed, setShuffleSeed] = useState<number>(() => Math.floor(Math.random() * 0xffffffff));
   const [storageNotice, setStorageNotice] = useState("");
   const [trace, setTrace] = useState<string>(RULE_NODE_ID);
   const [caseEval, setCaseEval] = useState<CaseEvaluation | null>(null);
   const [canvasMessage, setCanvasMessage] = useState<string>("");
-  const [dragPositions, setDragPositions] = useState<Record<string, { x: number; y: number }>>({});
+  const [flowLayout, setFlowLayout] = useState<InventoryFlowNode[]>([]);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
   const edgeLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -357,9 +361,17 @@ export function InventoryWorkbench({
         const cleared = removeStorage(storageKey);
         setStorageNotice(cleared ? "Progress reset in this browser." : "Storage unavailable; old progress could not be removed.");
         setCheckFeedback(null);
+        setShuffleSeed(Math.floor(Math.random() * 0xffffffff));
         setCaseEval(null);
         setCanvasMessage("");
-        setDragPositions({});
+        setFlowLayout((current) =>
+          current
+            .filter((node) => node.id === RULE_NODE_ID || next.state.placed.includes(node.id as ItemNodeId))
+            .map((node) => ({
+              ...node,
+              position: next.state.positions[node.id] ?? node.position,
+            })),
+        );
         setTrace(RULE_NODE_ID);
         requestAnimationFrame(() => {
           flowRef.current?.fitView({ padding: 0.16, duration: 0 });
@@ -370,16 +382,31 @@ export function InventoryWorkbench({
       if (action.type === "check") {
         const result = checkAnswer(exercise, state);
         setCheckFeedback({ kind: result.kind, message: result.message });
-      } else if (action.type === "answer" || action.type === "connect" || action.type === "continue") {
-        setCheckFeedback(null);
-        if (action.type === "connect" || action.type === "continue") {
+      } else if (action.type === "answer" || action.type === "connect" || action.type === "continue" || action.type === "place" || action.type === "unplace") {
+        if (action.type !== "place") setCheckFeedback(null);
+        if (action.type === "connect" || action.type === "continue" || action.type === "place" || action.type === "unplace") {
           setCaseEval(null);
           setCanvasMessage("");
+        }
+        if (action.type === "place" && !action.position) {
+          requestAnimationFrame(() => {
+            flowRef.current?.fitView({ padding: 0.16, duration: 150 });
+          });
+        }
+        if (action.type === "connect" && action.selected !== null && !state.placed.includes(action.selected)) {
+          requestAnimationFrame(() => {
+            flowRef.current?.fitView({ padding: 0.16, duration: 150 });
+          });
         }
       } else if (action.type === "layout" || action.type === "move") {
         setCanvasMessage(next.message);
         if (action.type === "layout") {
-          setDragPositions({});
+          setFlowLayout((current) =>
+            current.map((node) => ({
+              ...node,
+              position: next.state.positions[node.id] ?? node.position,
+            })),
+          );
           requestAnimationFrame(() => {
             flowRef.current?.fitView({ padding: 0.16, duration: 0 });
           });
@@ -398,6 +425,10 @@ export function InventoryWorkbench({
   const graph = useMemo(() => graphFor(exercise, state), [exercise, state]);
   const generated = useMemo(() => generateInventoryRule(graph), [graph]);
   const task = exercise.steps[state.lesson - 1];
+  const shuffledChoices = useMemo(
+    () => shuffleChoices(task.choices, `${exercise.id}:${task.id}:${shuffleSeed}`),
+    [exercise.id, task.id, task.choices, shuffleSeed],
+  );
   const progress = progressFor(state);
 
   const activeFeedback: CheckFeedback | null =
@@ -408,26 +439,44 @@ export function InventoryWorkbench({
 
   const fuelNodes = exercise.graph.nodes;
 
-  const nodes: InventoryFlowNode[] = graph.nodes.map((node) => {
-    const fuel = fuelNodes.find((f) => f.id === node.id);
-    const connected = fuel ? state.selected === fuel.id : state.selected !== null;
-    return {
-      id: node.id,
-      type: "inventory",
-      position: dragPositions[node.id] ?? node.position,
-      selected: node.id === trace,
-      deletable: false,
-      ariaLabel: fuel?.label ?? "Deposit rule",
-      data: {
-        kind: fuel ? "item-type" : "deposit-rule",
-        label: fuel?.label ?? "Deposit rule",
-        value: fuel?.typeId,
-        iconSrc: fuel?.icon,
-        connected,
-        selected: node.id === trace,
-      },
-    };
-  });
+  const visibleGraphNodes = useMemo(
+    () => graph.nodes.filter((node) => node.id === RULE_NODE_ID || state.placed.includes(node.id as ItemNodeId)),
+    [graph.nodes, state.placed],
+  );
+
+  const reconcileLayout = useCallback(
+    (current: InventoryFlowNode[]): InventoryFlowNode[] => {
+      const byId = new Map(current.map((node) => [node.id, node]));
+      return visibleGraphNodes.map((node) => {
+        const existing = byId.get(node.id);
+        const fuel = fuelNodes.find((f) => f.id === node.id);
+        const connected = fuel ? state.selected === fuel.id : state.selected !== null;
+        return {
+          ...(existing ?? {
+            id: node.id,
+            type: "inventory" as const,
+            position: node.position,
+          }),
+          id: node.id,
+          type: "inventory" as const,
+          selected: node.id === trace,
+          deletable: Boolean(fuel),
+          ariaLabel: fuel?.label ?? "Deposit rule",
+          data: {
+            kind: fuel ? "item-type" : "deposit-rule",
+            label: fuel?.label ?? "Deposit rule",
+            value: fuel?.typeId,
+            iconSrc: fuel?.icon,
+            connected,
+            selected: node.id === trace,
+          },
+        };
+      });
+    },
+    [visibleGraphNodes, fuelNodes, state.selected, trace],
+  );
+
+  const nodes: InventoryFlowNode[] = useMemo(() => reconcileLayout(flowLayout), [reconcileLayout, flowLayout]);
 
   const edges: InventoryFlowEdge[] = graph.edges.map((edge) => ({
     ...edge,
@@ -471,64 +520,94 @@ export function InventoryWorkbench({
         ? `${traceNodeLabel(trace)} sets ALLOWED_TYPE to ${fuelNodes.find((f) => f.id === trace)?.typeId ?? ""}.`
         : "This fuel is not connected.";
 
-  return (
-    <div className="flex min-h-full flex-1 flex-col gap-s p-s text-foreground">
-      {/* Header & progress */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Tag>{exercise.text.eyebrow}</Tag>
-          <span className="font-heading text-step--2 font-bold text-muted uppercase">
-            {state.complete ? "Complete" : `Step ${progress.current} of ${exercise.steps.length}`}
-          </span>
-        </div>
-        <Button variant="secondary" size="xs" onClick={() => dispatch({ type: "reset" })}>
-          Reset progress
-        </Button>
-      </div>
+  const workspacePanel = (
+    <div className="flex min-h-full flex-col gap-s p-s text-foreground">
+      {/* Toolbox + Interactive React Flow canvas */}
+      <div className="flex flex-col gap-xs">
+        <section
+          aria-label="Node toolbox"
+          className="grid gap-1.5 border border-line bg-background p-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-heading text-step--3 font-bold tracking-[0.06em] text-muted uppercase">
+              Toolbox
+            </span>
+            <span className="text-step--3 text-muted">Drag onto canvas or tap to add / remove</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {fuelNodes.map((fuel) => {
+              const placed = state.placed.includes(fuel.id);
+              return (
+                <button
+                  key={fuel.id}
+                  type="button"
+                  draggable={!placed}
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData("application/x-frontier-node", fuel.id);
+                    event.dataTransfer.effectAllowed = "copy";
+                  }}
+                  onClick={() => {
+                    if (placed) {
+                      dispatch({ type: "unplace", id: fuel.id });
+                      if (trace === fuel.id) setTrace(RULE_NODE_ID);
+                    } else {
+                      dispatch({ type: "place", id: fuel.id });
+                      setTrace(fuel.id);
+                    }
+                  }}
+                  aria-pressed={placed}
+                  className={cn(
+                    "inline-flex items-center gap-2 border px-2.5 py-1.5 text-left transition-colors",
+                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+                    placed
+                      ? "cursor-pointer border-socket-u64 bg-card-secondary text-foreground"
+                      : "cursor-grab border-control-line bg-card text-foreground hover:border-accent-text active:cursor-grabbing",
+                  )}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={fuel.icon} alt="" className="size-5 flex-none object-contain" />
+                  <span className="grid leading-tight">
+                    <span className="font-heading text-step--2 font-bold">{fuel.label}</span>
+                    <span className="font-mono text-step--3 text-muted">u64 · {fuel.typeId}</span>
+                  </span>
+                  <span className="ml-1 font-heading text-step--3 font-bold text-muted uppercase">
+                    {placed ? "×" : "+"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-      <div className="grid gap-2xs">
-        <progress
-          max={exercise.steps.length}
-          value={progress.completed}
-          aria-label="Completed steps"
-          aria-valuetext={`${progress.completed} of ${exercise.steps.length} steps complete`}
-          className="h-1.5 w-full appearance-none overflow-hidden bg-line [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent"
-        />
-        <ol className="flex flex-wrap gap-x-s gap-y-1 text-step--2 text-muted">
-          {exercise.steps.map((step, index) => {
-            const done = progress.completed > index;
-            const active = !state.complete && state.lesson === index + 1;
-            return (
-              <li
-                key={step.id}
-                aria-current={active ? "step" : undefined}
-                className={cn(
-                  "inline-flex items-center gap-1.5 font-heading",
-                  active && "font-bold text-foreground",
-                  done && "text-socket-u64",
-                )}
-              >
-                <span aria-hidden="true">{done ? "✓" : index + 1}.</span>
-                {step.title}
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-
-      {/* Current step instruction */}
-      <div className="grid gap-1">
-        <h2 ref={stepHeadingRef} tabIndex={-1} className="font-heading text-step-0 font-bold outline-none">
-          {state.complete ? exercise.text.recapTitle : task.title}
-        </h2>
-        <p className="text-step--2 text-muted">{state.complete ? exercise.text.recap : task.instruction}</p>
-      </div>
-
-      {/* Interactive React Flow canvas */}
-      <div className="flex flex-1 flex-col gap-xs">
         <div
           ref={canvasRef}
-          className={cn("relative min-h-96 flex-1 min-w-0 border border-control-line bg-background", wiringStyles.canvas)}
+          className={cn(
+            "relative h-[clamp(18rem,44dvh,28rem)] flex-none min-w-0 border bg-background transition-colors",
+            isDragOver ? "border-accent-text" : "border-control-line",
+            wiringStyles.canvas,
+          )}
+          onDragOver={(event) => {
+            if (!event.dataTransfer.types.includes("application/x-frontier-node")) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+            if (!isDragOver) setIsDragOver(true);
+          }}
+          onDragLeave={() => setIsDragOver(false)}
+          onDrop={(event) => {
+            setIsDragOver(false);
+            const nodeId = event.dataTransfer.getData("application/x-frontier-node");
+            if (!(ITEM_NODE_IDS as readonly string[]).includes(nodeId)) return;
+            event.preventDefault();
+            const rawPos = flowRef.current?.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+            const position = rawPos
+              ? {
+                  x: Math.max(-1800, Math.min(1800, Math.round(rawPos.x - 110))),
+                  y: Math.max(-1800, Math.min(1800, Math.round(rawPos.y - 45))),
+                }
+              : undefined;
+            dispatch({ type: "place", id: nodeId as ItemNodeId, position });
+            setTrace(nodeId);
+          }}
           onFocusCapture={(event) => {
             const id = (event.target as Element).closest(".react-flow__node")?.getAttribute("data-id");
             if (id) setTrace(id);
@@ -551,23 +630,32 @@ export function InventoryWorkbench({
               edgesReconnectable={false}
               deleteKeyCode={["Backspace", "Delete"]}
               onNodesChange={(changes) => {
-                for (const change of changes) {
-                  if (change.type !== "position") continue;
-                  if (change.position && change.dragging) {
-                    const pos = change.position;
-                    setDragPositions((current) => ({ ...current, [change.id]: pos }));
-                  } else if (change.dragging === false) {
-                    const finalPos = change.position ?? dragPositions[change.id];
-                    setDragPositions((current) => {
-                      if (!(change.id in current)) return current;
-                      const rest = { ...current };
-                      delete rest[change.id];
-                      return rest;
-                    });
-                    if (finalPos) {
-                      dispatch({ type: "move", id: change.id, position: finalPos });
+                const moved: Array<{ id: string; position: { x: number; y: number } }> = [];
+                for (const change of changes.getByType("remove")) {
+                  if ((ITEM_NODE_IDS as readonly string[]).includes(change.id)) {
+                    dispatch({ type: "unplace", id: change.id as ItemNodeId });
+                    if (trace === change.id) setTrace(RULE_NODE_ID);
+                  } else {
+                    changes.remove(change);
+                  }
+                }
+                for (const change of changes.getByType("position")) {
+                  if (change.dragging === false) {
+                    const rawPos = change.position ?? nodes.find((n) => n.id === change.id)?.position;
+                    if (rawPos && Number.isFinite(rawPos.x) && Number.isFinite(rawPos.y)) {
+                      moved.push({
+                        id: change.id,
+                        position: {
+                          x: Math.max(-1800, Math.min(1800, Math.round(rawPos.x))),
+                          y: Math.max(-1800, Math.min(1800, Math.round(rawPos.y))),
+                        },
+                      });
                     }
                   }
+                }
+                setFlowLayout((current) => changes.applyTo(reconcileLayout(current)));
+                for (const entry of moved) {
+                  dispatch({ type: "move", id: entry.id, position: entry.position });
                 }
               }}
               onEdgesChange={(changes) => {
@@ -627,191 +715,6 @@ export function InventoryWorkbench({
         )}
       </div>
 
-      {/* Question card */}
-      <Plate
-        as="section"
-        corners="tr-bl"
-        cut="sm"
-        fill="var(--color-background)"
-        keyline="var(--color-control-line)"
-        className="grid gap-xs p-s"
-        aria-label="Step question"
-      >
-        <fieldset className="grid gap-xs">
-          <legend className="font-heading text-step-1 font-bold text-foreground">{task.question}</legend>
-          {task.context && <p className="text-step--1 text-muted">{task.context}</p>}
-          <div className="mt-1 grid gap-2.5">
-            {task.choices.map((choice) => {
-              const selected = state.answer === choice.id;
-              const isCorrect = selected && state.checked;
-              const isIncorrect = selected && isWrongAnswer;
-              return (
-                <label
-                  key={choice.id}
-                  className={cn(
-                    "group flex min-h-12 cursor-pointer items-start gap-3.5 border px-s py-xs text-step-0 leading-snug transition-colors",
-                    "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-foreground",
-                    isCorrect
-                      ? "border-success bg-card-secondary font-medium text-foreground"
-                      : isIncorrect
-                        ? "border-danger bg-card-secondary font-medium text-foreground"
-                        : selected
-                          ? "border-accent-text bg-card-secondary font-medium text-foreground"
-                          : "border-line bg-card text-foreground hover:border-control-line hover:bg-card-secondary/50",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name={`answer-${exercise.id}`}
-                    value={choice.id}
-                    checked={selected}
-                    onChange={() => dispatch({ type: "answer", answer: choice.id })}
-                    className="peer sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "mt-1 grid size-5 flex-none place-items-center rounded-full border-2 transition-colors",
-                      isCorrect
-                        ? "border-success bg-background forced-colors:border-[Highlight]"
-                        : isIncorrect
-                          ? "border-danger bg-background forced-colors:border-[Highlight]"
-                          : selected
-                            ? "border-accent-text bg-background forced-colors:border-[Highlight]"
-                            : "border-control-line bg-background group-hover:border-foreground forced-colors:border-[ButtonText]",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "size-2.5 rounded-full transition-transform duration-150 motion-reduce:transition-none",
-                        isCorrect
-                          ? "scale-100 bg-success forced-colors:bg-[Highlight]"
-                          : isIncorrect
-                            ? "scale-100 bg-danger forced-colors:bg-[Highlight]"
-                            : selected
-                              ? "scale-100 bg-accent forced-colors:bg-[Highlight]"
-                              : "scale-0 bg-transparent",
-                      )}
-                    />
-                  </span>
-                  <span className="grid min-w-0 flex-1 gap-1">
-                    <span>{choice.label}</span>
-                    {isCorrect && activeFeedback && (
-                      <span
-                        role="status"
-                        aria-live="polite"
-                        className="text-step--1 font-normal text-success forced-colors:text-[CanvasText]"
-                      >
-                        {activeFeedback.message}
-                      </span>
-                    )}
-                    {isIncorrect && activeFeedback && (
-                      <span
-                        role="status"
-                        aria-live="polite"
-                        className="text-step--1 font-normal text-danger forced-colors:text-[CanvasText]"
-                      >
-                        {activeFeedback.message}
-                      </span>
-                    )}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex items-center gap-2">
-            {!state.checked && (
-              <Button variant="primary" size="sm" disabled={state.answer === null} onClick={() => dispatch({ type: "check" })}>
-                Check answer
-              </Button>
-            )}
-            {state.checked && !state.complete && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  dispatch({ type: "continue" });
-                  stepHeadingRef.current?.focus();
-                }}
-              >
-                Continue
-              </Button>
-            )}
-            {state.complete && (
-              <Button variant="primary" size="sm" onClick={() => dispatch({ type: "reset" })}>
-                Practice again
-              </Button>
-            )}
-          </div>
-          <Tag>Learning simulation</Tag>
-        </div>
-
-        {isPrerequisiteFeedback && activeFeedback && (
-          <p
-            role="status"
-            aria-live="polite"
-            className="border-l-2 border-warning pl-3 text-step--1 text-foreground"
-          >
-            {activeFeedback.message}
-          </p>
-        )}
-      </Plate>
-
-      {/* Boundary cases (Step 2) */}
-      {task.cases.length > 0 && (
-        <section className="grid gap-2xs border border-line bg-background p-s" aria-labelledby={casesHeadingId}>
-          <h3 id={casesHeadingId} className="font-heading text-step--1 font-bold">
-            {exercise.text.caseHeading}
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {task.cases.map((caseId) => {
-              const entry = exercise.cases.find((c) => c.id === caseId);
-              if (!entry) return null;
-              return (
-                <Button
-                  key={entry.id}
-                  variant="secondary"
-                  size="xs"
-                  disabled={!generated.ok}
-                  onClick={() => setCaseEval(evaluateCase(exercise, state, entry.id))}
-                >
-                  {entry.label}
-                </Button>
-              );
-            })}
-          </div>
-          {caseEval ? (
-            <div
-              role="status"
-              className={cn(
-                "grid gap-1 border-l-2 pl-3 text-step--2",
-                caseEval.ok && caseEval.rulePasses && caseEval.blockers.length === 0
-                  ? "border-success text-foreground"
-                  : "border-warning text-foreground",
-              )}
-            >
-              {caseEval.ok && (
-                <span className="font-heading font-bold uppercase">
-                  {caseEval.rulePasses && caseEval.blockers.length === 0
-                    ? "Passes all checks"
-                    : !caseEval.rulePasses
-                      ? "Rejected by type check"
-                      : `Blocked by: ${caseEval.blockers.join(", ")}`}
-                </span>
-              )}
-              <span className="text-muted">{caseEval.message}</span>
-            </div>
-          ) : (
-            <p role="status" className="text-step--2 text-muted">
-              {exercise.text.casePrompt}
-            </p>
-          )}
-        </section>
-      )}
-
       {/* Generated Move with Shiki syntax highlighting */}
       <div className="grid gap-2xs border-t border-line pt-s">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Highlight node code">
@@ -835,7 +738,7 @@ export function InventoryWorkbench({
             errors: generated.ok ? [] : generated.diagnostics.map((d) => d.message),
           }}
           selection={trace}
-          heading="Generated Move · read only · uncompiled"
+          heading="Generated Move"
           description={
             <>
               Targets{" "}
@@ -855,13 +758,267 @@ export function InventoryWorkbench({
           emptyHint="This rule needs exactly one wire."
         />
       </div>
-
-      {/* Browser-local storage notice (only shown on reset or error) */}
-      {(storageNotice || decoded.message) && (
-        <p role="status" className="text-step--3 text-muted">
-          {storageNotice || decoded.message}
-        </p>
-      )}
     </div>
+  );
+
+  return (
+    <>
+      <LessonWorkbench fallbackInline>{workspacePanel}</LessonWorkbench>
+
+      <section aria-label="Exercise steps and questions" className="mt-s grid gap-s border-t border-line pt-m text-foreground">
+        {/* Header & progress */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Tag>{exercise.text.eyebrow}</Tag>
+            <span className="font-heading text-step--2 font-bold text-muted uppercase">
+              {state.complete ? "Complete" : `Step ${progress.current} of ${exercise.steps.length}`}
+            </span>
+          </div>
+          <Button variant="secondary" size="xs" onClick={() => dispatch({ type: "reset" })}>
+            Reset progress
+          </Button>
+        </div>
+
+        <div className="grid gap-2xs">
+          <progress
+            max={exercise.steps.length}
+            value={progress.completed}
+            aria-label="Completed steps"
+            aria-valuetext={`${progress.completed} of ${exercise.steps.length} steps complete`}
+            className="h-1.5 w-full appearance-none overflow-hidden bg-line [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent"
+          />
+          <ol className="flex flex-wrap gap-x-s gap-y-1 text-step--2 text-muted">
+            {exercise.steps.map((step, index) => {
+              const done = progress.completed > index;
+              const active = !state.complete && state.lesson === index + 1;
+              return (
+                <li
+                  key={step.id}
+                  aria-current={active ? "step" : undefined}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 font-heading",
+                    active && "font-bold text-foreground",
+                    done && "text-socket-u64",
+                  )}
+                >
+                  <span aria-hidden="true">{done ? "✓" : index + 1}.</span>
+                  {step.title}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+
+        {/* Current step instruction */}
+        <div className="grid gap-1">
+          <h2 ref={stepHeadingRef} tabIndex={-1} className="font-heading text-step-0 font-bold outline-none">
+            {state.complete ? exercise.text.recapTitle : task.title}
+          </h2>
+          <p className={cn("text-step--1", state.selected === task.rubric.selection ? "text-success" : "text-muted")}>
+            {state.complete
+              ? exercise.text.recap
+              : state.selected === task.rubric.selection
+                ? `✓ ${task.instruction}`
+                : task.instruction}
+          </p>
+        </div>
+
+        {/* Question card */}
+        <Plate
+          as="section"
+          corners="tr-bl"
+          cut="sm"
+          fill="var(--color-background)"
+          keyline="var(--color-control-line)"
+          className="grid gap-xs p-s"
+          aria-label="Step question"
+        >
+          {task.context && (
+            <p className="border-l-2 border-accent-text bg-card px-s py-2 text-step--1 font-medium text-foreground">
+              {task.context}
+            </p>
+          )}
+          <fieldset className="grid gap-xs">
+            <legend className="font-heading text-step-1 font-bold text-foreground">{task.question}</legend>
+            <div className="mt-1 grid gap-2.5">
+              {shuffledChoices.map((choice) => {
+                const selected = state.answer === choice.id;
+                const isCorrect = selected && state.checked;
+                const isIncorrect = selected && isWrongAnswer;
+                return (
+                  <label
+                    key={choice.id}
+                    className={cn(
+                      "group flex min-h-12 cursor-pointer items-start gap-3.5 border px-s py-xs text-step-0 leading-snug transition-colors",
+                      "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-foreground",
+                      isCorrect
+                        ? "border-success bg-card-secondary font-medium text-foreground"
+                        : isIncorrect
+                          ? "border-danger bg-card-secondary font-medium text-foreground"
+                          : selected
+                            ? "border-accent-text bg-card-secondary font-medium text-foreground"
+                            : "border-line bg-card text-foreground hover:border-control-line hover:bg-card-secondary/50",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name={`answer-${exercise.id}`}
+                      value={choice.id}
+                      checked={selected}
+                      onChange={() => dispatch({ type: "answer", answer: choice.id })}
+                      className="peer sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "mt-1 grid size-5 flex-none place-items-center rounded-full border-2 transition-colors",
+                        isCorrect
+                          ? "border-success bg-background forced-colors:border-[Highlight]"
+                          : isIncorrect
+                            ? "border-danger bg-background forced-colors:border-[Highlight]"
+                            : selected
+                              ? "border-accent-text bg-background forced-colors:border-[Highlight]"
+                              : "border-control-line bg-background group-hover:border-foreground forced-colors:border-[ButtonText]",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "size-2.5 rounded-full transition-transform duration-150 motion-reduce:transition-none",
+                          isCorrect
+                            ? "scale-100 bg-success forced-colors:bg-[Highlight]"
+                            : isIncorrect
+                              ? "scale-100 bg-danger forced-colors:bg-[Highlight]"
+                              : selected
+                                ? "scale-100 bg-accent forced-colors:bg-[Highlight]"
+                                : "scale-0 bg-transparent",
+                        )}
+                      />
+                    </span>
+                    <span className="grid min-w-0 flex-1 gap-1">
+                      <span>{choice.label}</span>
+                      {isCorrect && activeFeedback && (
+                        <span
+                          role="status"
+                          aria-live="polite"
+                          className="text-step--1 font-normal text-success forced-colors:text-[CanvasText]"
+                        >
+                          {activeFeedback.message}
+                        </span>
+                      )}
+                      {isIncorrect && activeFeedback && (
+                        <span
+                          role="status"
+                          aria-live="polite"
+                          className="text-step--1 font-normal text-danger forced-colors:text-[CanvasText]"
+                        >
+                          {activeFeedback.message}
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="flex items-center gap-2">
+              {!state.checked && (
+                <Button variant="primary" size="sm" disabled={state.answer === null} onClick={() => dispatch({ type: "check" })}>
+                  Check answer
+                </Button>
+              )}
+              {state.checked && !state.complete && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    dispatch({ type: "continue" });
+                    stepHeadingRef.current?.focus();
+                  }}
+                >
+                  Continue
+                </Button>
+              )}
+              {state.complete && (
+                <Button variant="primary" size="sm" onClick={() => dispatch({ type: "reset" })}>
+                  Practice again
+                </Button>
+              )}
+            </div>
+            <Tag>Learning simulation</Tag>
+          </div>
+
+          {isPrerequisiteFeedback && activeFeedback && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="border-l-2 border-warning pl-3 text-step--1 text-foreground"
+            >
+              {activeFeedback.message}
+            </p>
+          )}
+        </Plate>
+
+        {/* Boundary cases (Step 2) */}
+        {task.cases.length > 0 && (
+          <section className="grid gap-2xs border border-line bg-background p-s" aria-labelledby={casesHeadingId}>
+            <h3 id={casesHeadingId} className="font-heading text-step--1 font-bold">
+              {exercise.text.caseHeading}
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {task.cases.map((caseId) => {
+                const entry = exercise.cases.find((c) => c.id === caseId);
+                if (!entry) return null;
+                return (
+                  <Button
+                    key={entry.id}
+                    variant="secondary"
+                    size="xs"
+                    disabled={!generated.ok}
+                    onClick={() => setCaseEval(evaluateCase(exercise, state, entry.id))}
+                  >
+                    {entry.label}
+                  </Button>
+                );
+              })}
+            </div>
+            {caseEval ? (
+              <div
+                role="status"
+                className={cn(
+                  "grid gap-1 border-l-2 pl-3 text-step--2",
+                  caseEval.ok && caseEval.rulePasses && caseEval.blockers.length === 0
+                    ? "border-success text-foreground"
+                    : "border-warning text-foreground",
+                )}
+              >
+                {caseEval.ok && (
+                  <span className="font-heading font-bold uppercase">
+                    {caseEval.rulePasses && caseEval.blockers.length === 0
+                      ? "Passes all checks"
+                      : !caseEval.rulePasses
+                        ? "Rejected by type check"
+                        : `Blocked by: ${caseEval.blockers.join(", ")}`}
+                  </span>
+                )}
+                <span className="text-muted">{caseEval.message}</span>
+              </div>
+            ) : (
+              <p role="status" className="text-step--2 text-muted">
+                {exercise.text.casePrompt}
+              </p>
+            )}
+          </section>
+        )}
+
+        {/* Browser-local storage notice (only shown on reset or error) */}
+        {(storageNotice || decoded.message) && (
+          <p role="status" className="text-step--3 text-muted">
+            {storageNotice || decoded.message}
+          </p>
+        )}
+      </section>
+    </>
   );
 }

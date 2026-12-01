@@ -3,6 +3,7 @@ import { basename, dirname, join } from "node:path";
 import { cache } from "react";
 import { parse } from "yaml";
 import { validateInventoryExercise } from "@/components/low-code/inventory-exercise";
+import { validatePowerExercise } from "@/components/low-code/power-exercise";
 import { parseMarkdown, type InlineNode, type MarkdownBlock } from "./markdown";
 import type { SearchEntry } from "./search";
 
@@ -118,8 +119,14 @@ function readLesson(name: string, files: Map<string, string>, from: string) {
     }
     const exercisePath = `lessons/${join(dirname(lesson.file), lesson.exerciseFile)}`;
     const parsed: unknown = parse(read(exercisePath, sourcePath));
-    if (parsed !== null && typeof parsed === "object" && "exercise" in parsed && (parsed as { exercise?: unknown }).exercise === "inventory-type-rule") {
+    const exerciseKind =
+      parsed !== null && typeof parsed === "object" && "exercise" in parsed
+        ? (parsed as { exercise?: unknown }).exercise
+        : undefined;
+    if (exerciseKind === "inventory-type-rule") {
       exercise = validateInventoryExercise(parsed, `curriculum/${exercisePath}`);
+    } else if (exerciseKind === "power-grid-rule") {
+      exercise = validatePowerExercise(parsed, `curriculum/${exercisePath}`);
     } else {
       exercise = parsed;
     }
@@ -154,7 +161,8 @@ export const getLesson = cache((slug: string): LessonDocument => {
 });
 
 export interface CourseOutline extends Omit<Course, "modules"> {
-  modules: { slug: string; title: string; lessons: { slug: string; title: string; duration?: string }[] }[];
+  hasExercises?: boolean;
+  modules: { slug: string; title: string; description?: string; lessons: { slug: string; title: string; duration?: string }[] }[];
 }
 
 /** A course with its lessons' titles and lengths, for the lesson view. Read once a render, for the layout and the page's metadata. */
@@ -162,16 +170,21 @@ export const getCourseOutline = cache((slug: string): CourseOutline => {
   const course = getCourses().find((course) => course.slug === slug);
   if (!course) throw new Error(`web/lib/curriculum.ts: curriculum/index.yaml has no course named ${slug}`);
   const files = lessonFiles();
+  let hasExercises = false;
+  const modules = course.modules.map((module) => ({
+    slug: module.slug,
+    title: module.title,
+    description: module.description,
+    lessons: module.lessons.map((lesson) => {
+      const { title, duration, exerciseFile } = readLessonMeta(lesson, files, `curriculum/modules/${module.slug}.yaml`);
+      if (exerciseFile) hasExercises = true;
+      return { slug: lesson, title, duration };
+    }),
+  }));
   return {
     ...course,
-    modules: course.modules.map((module) => ({
-      slug: module.slug,
-      title: module.title,
-      lessons: module.lessons.map((lesson) => {
-        const { title, duration } = readLessonMeta(lesson, files, `curriculum/modules/${module.slug}.yaml`);
-        return { slug: lesson, title, duration };
-      }),
-    })),
+    hasExercises,
+    modules,
   };
 });
 

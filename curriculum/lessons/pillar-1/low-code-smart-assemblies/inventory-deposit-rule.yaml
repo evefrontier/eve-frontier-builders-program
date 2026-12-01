@@ -1,7 +1,7 @@
 # Inventory deposit-rule workbench exercise. Type IDs are strings, not JavaScript numbers.
 schemaVersion: 1
 id: inventory-deposit-rule
-progressVersion: 3
+progressVersion: 4
 exercise: inventory-type-rule
 graph:
   nodes:
