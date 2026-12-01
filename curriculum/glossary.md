@@ -18,6 +18,12 @@ A Sui Move access control pattern where permission to perform an action is repre
 
 [Read more in the Move Book Docs →](https://move-book.com/programmability/capability)
 
+### ClickFix
+
+*dApps & tools, Wallet & identity*
+
+A social engineering attack that displays a fake error, CAPTCHA, or verification dialog and instructs the user to copy and paste a malicious command into their terminal or Run dialog. Executing the pasted command silently installs infostealers or remote access malware on the victim's machine.
+
 ### Clock
 
 *Sui & Move · also: sui::clock::Clock*
@@ -45,6 +51,12 @@ A software engineering practice where code changes are automatically built, test
 *dApps & tools · also: CI*
 
 A software development practice where developers frequently merge code changes into a shared repository, triggering automated builds and tests. Catches integration errors and regressions early before code is merged or published.
+
+### Credential Stuffing
+
+*Wallet & identity*
+
+An automated attack that tests username and password pairs leaked from previous data breaches across other websites and services. It succeeds whenever users reuse the same password on multiple accounts.
 
 ## D
 
@@ -116,6 +128,22 @@ An onchain notification emitted by a Move function using `sui::event::emit` to s
 
 A core in-game digital resource and micro-currency in EVE Frontier. Used extensively by pilots to pay for Smart Assembly services, such as purchasing goods from storage unit vending machines or paying gate transit fees.
 
+### FIDO2
+
+*Wallet & identity*
+
+A set of open authentication standards (combining WebAuthn and CTAP) that enable passwordless and phishing-resistant multi-factor authentication using hardware security keys or passkeys. Because credentials are cryptographically bound to the exact website domain, FIDO2 prevents real-time phishing proxies from replaying logins on lookalike sites.
+
+[Read more in the FIDO Alliance Docs →](https://fidoalliance.org/fido2/)
+
+### Finality
+
+*Sui & Move*
+
+The point at which a transaction is permanently committed onchain and cannot be reversed, altered, or undone. On Sui, validators typically reach finality in under a second, so signed actions such as transfers, capability handoffs, or package upgrades take effect permanently almost immediately.
+
+[Read more in the Sui Docs →](https://docs.sui.io/references/sui-glossary#finality)
+
 ### Frontier Flow
 
 *dApps & tools, Smart Assemblies*
@@ -162,6 +190,12 @@ A high-performance remote procedure call framework powered by Protocol Buffers a
 
 [Read more in the Sui Docs →](https://docs.sui.io/develop/accessing-data/grpc/what-is-grpc)
 
+### gVisor
+
+*dApps & tools*
+
+An open-source user-space application kernel (`runsc`) that intercepts container system calls before they reach the host Linux kernel. Running builds, dependencies, or AI coding agents inside gVisor-backed containers adds kernel-level isolation against container escapes.
+
 ## H
 
 ### Hot Potato
@@ -179,6 +213,18 @@ A Move struct with no abilities (`has key`, `store`, `copy`, or `drop`). Because
 A component that maintains a searchable index of objects and transactions within its scope. Part of the broader Sui architecture, with community and application-specific implementations in EVE Frontier such as Ocky's Frontier Indexer.
 
 [Read more in the Sui Docs →](https://docs.sui.io/develop/accessing-data/custom-indexer/custom-indexers)
+
+### Infostealer
+
+*Wallet & identity, dApps & tools*
+
+Malware designed to silently harvest credentials, browser session cookies, Discord tokens, SSH keys, environment files, and local crypto keystores from a compromised machine. Exfiltrated data is often used immediately to drain wallets and hijack developer accounts.
+
+### Intent Signing
+
+*Sui & Move, Wallet & identity*
+
+A Sui cryptographic standard that wraps every signed payload in an `IntentMessage` containing scope, version, and application metadata before hashing and signing. Separating scopes prevents an offchain personal message signature from being replayed as an executable onchain transaction.
 
 ## K
 
@@ -219,6 +265,20 @@ The primary macroeconomic currency of EVE Frontier. Used for high-value trade, m
 The primary production Sui blockchain network where transactions incur real financial value and state persists permanently across real validator nodes.
 
 [Read more in the Sui Docs →](https://docs.sui.io/develop/sui-architecture/networks)
+
+### MFA
+
+*Wallet & identity · also: 2FA, multi-factor authentication*
+
+An authentication method requiring two or more independent proofs of identity, such as a password combined with a hardware security key or authenticator app. Phishing-resistant MFA using FIDO2 or passkeys cryptographically binds logins to the real domain.
+
+### Multisig
+
+*Wallet & identity, Sui & Move · also: multi-signature, multi-sig*
+
+An account configuration that requires a threshold of independent signers (such as 2-of-3) to authorize a transaction before it executes. On Sui, native multisig accounts protect high-value treasuries and privileged objects like `UpgradeCap` from single-device compromise.
+
+[Read more in the Sui Docs →](https://docs.sui.io/develop/transactions/transaction-auth/multisig)
 
 ### MVR
 
@@ -276,6 +336,24 @@ The fundamental deployment unit of smart contract code on Sui, consisting of a s
 
 [Read more in the Sui Docs →](https://docs.sui.io/develop/write-move/package-overview)
 
+### Passkey
+
+*Wallet & identity*
+
+A phishing-resistant cryptographic login credential built on FIDO2 and WebAuthn standards and stored in a hardware security key, device enclave, or password manager. Because the browser binds each signature to the exact website domain, passkeys refuse to sign in on lookalike phishing sites.
+
+### Password Spraying
+
+*Wallet & identity*
+
+An automated attack that tries a small set of common passwords across many user accounts rather than guessing many passwords against one account. Spreading attempts across accounts lets attackers evade standard account-lockout thresholds.
+
+### Phishing
+
+*Wallet & identity*
+
+A social engineering attack that impersonates a trusted service, project, or person to trick victims into revealing credentials, signing malicious transactions, or running malware. Common Web3 lures include fake airdrops, cloned claim portals, and spoofed support messages.
+
 ### Private Key
 
 *Wallet & identity, Sui & Move · also: secret key*
@@ -290,7 +368,21 @@ A sequence of commands executed together in a single atomic transaction on Sui. 
 
 [Read more in the Sui Docs →](https://docs.sui.io/develop/transactions/ptbs/prog-txn-blocks)
 
+## R
+
+### Replay Attack
+
+*Sui & Move, Wallet & identity*
+
+An attack in which a valid cryptographic signature captured from one context, such as a testnet app or earlier session, is maliciously resubmitted in another context where the same key holds authority. Preventing replay requires binding signatures to specific objects, nonces, networks, and application domains.
+
 ## S
+
+### Sandbox
+
+*dApps & tools*
+
+An isolated execution environment that restricts what files, environment variables, network endpoints, and system calls a process can access. Sandboxing untrusted repositories, package installs, and AI coding agents limits the blast radius if malicious code runs.
 
 ### Seal
 
@@ -323,6 +415,12 @@ A NIST-standardized elliptic curve signature scheme widely implemented in modern
 A mutable onchain object accessible by any transaction or caller rather than owned by a single address. Modifying shared objects requires ordering through Sui's global consensus layer to sequence competing interactions.
 
 [Read more in the Sui Docs →](https://docs.sui.io/develop/objects/object-ownership/shared)
+
+### Spear-Phishing
+
+*Wallet & identity*
+
+A targeted phishing attack tailored to a specific person, tribe, or developer using researched context such as their projects, social profiles, or recent activity. In Web3, spear-phishing often arrives as fake job interviews, grant offers, or requests to review a trojanized code repository.
 
 ### Sponsorship
 
@@ -357,6 +455,12 @@ A community-popular block explorer and analytics platform for the Sui network, p
 *dApps & tools*
 
 A comprehensive Sui blockchain explorer and analytics dashboard that tracks onchain activity, token transfers, package source code, and DeFi protocol statistics.
+
+### Supply Chain Attack
+
+*dApps & tools*
+
+An attack that compromises an upstream dependency, package registry maintainer, build pipeline, or developer tool so malicious code reaches downstream users automatically. In JavaScript and Web3 ecosystems, attackers frequently abuse npm install scripts to steal keys and inject wallet drainers.
 
 ## T
 

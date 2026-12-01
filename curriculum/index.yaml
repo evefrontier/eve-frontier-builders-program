@@ -3,6 +3,7 @@ courses:
   title: Courses
   description: Every course, in the order we'd suggest if you're starting from zero.
   list:
+    - frontier-builder-foundations
     - example-course
 
 pathways:
