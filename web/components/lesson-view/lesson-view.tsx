@@ -1,8 +1,13 @@
 "use client";
 
 import {
+  createContext,
+  useCallback,
+  useContext,
   useEffect,
   useId,
+  useLayoutEffect,
+  useMemo,
   useState,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -10,6 +15,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ScrollArea } from "@base-ui/react/scroll-area";
@@ -41,6 +47,54 @@ const BENCH = 348;
 const BENCH_MIN = 280;
 const LESSON_MIN = 360;
 const STEP = 24;
+/* A wide workbench's share of the room beside the rail, leaving the lesson enough for steps beside a canvas */
+const WIDE = 0.6;
+
+/* A width the workbench is asked for, held to what the panes leave once the lesson has its
+   measure. The grid holds the same limits, so a smaller window or an opened rail pulls the
+   workbench back without a render. */
+function fit(px: number, panes: HTMLElement, rail: boolean) {
+  const most = panes.clientWidth - (rail ? RAIL : 0) - GRIP - LESSON_MIN;
+  return Math.round(Math.max(BENCH_MIN, Math.min(most, px)));
+}
+
+type Bench = {
+  /** The element the workbench's contents are drawn into, once it is on screen */
+  host: HTMLElement | null;
+  /** Starts the workbench wide, and returns what puts it back */
+  widen: () => () => void;
+};
+
+const BenchContext = createContext<Bench | null>(null);
+
+export type LessonWorkbenchProps = {
+  /** What goes in the workbench in place of its placeholder */
+  children: ReactNode;
+  /** Starts the workbench wide while the lesson is on screen, for a canvas or other roomy piece. A width the reader sets wins. */
+  wide?: boolean;
+};
+
+/**
+ * Puts a lesson's hands-on pieces in the lesson view's workbench. They stay in
+ * the lesson's own tree, so a step in the lesson and a canvas in the workbench
+ * can share state. Below lg they open in the workbench's sheet. The workbench
+ * fills in once the page runs, so its contents are not in the static HTML.
+ * Outside a lesson view it renders nothing.
+ *
+ * @example
+ * ```tsx
+ * <LessonWorkbench wide>
+ *   <Canvas />
+ * </LessonWorkbench>
+ * ```
+ */
+export function LessonWorkbench({ children, wide = false }: LessonWorkbenchProps) {
+  const bench = useContext(BenchContext);
+  const widen = bench?.widen;
+  // Before paint, so the width and the contents arrive together
+  useLayoutEffect(() => (wide && widen ? widen() : undefined), [wide, widen]);
+  return bench?.host ? createPortal(children, bench.host) : null;
+}
 
 function numbered(course: CourseOutline) {
   return course.modules.map((entry, i) => ({
@@ -52,7 +106,8 @@ function numbered(course: CourseOutline) {
 
 /**
  * The lesson view: an app bar over three panes, the course's lessons, the
- * lesson and a workbench, which is a placeholder until lessons have one.
+ * lesson and a workbench, which holds what the lesson puts there with
+ * `LessonWorkbench` and shows a placeholder otherwise.
  * Either side pane folds from the bar and the divider resizes the workbench.
  * Below lg the side panes become sheets, opened from a bar at the foot.
  *
@@ -75,8 +130,12 @@ export function LessonView({ course, children, className }: LessonViewProps) {
 
   const [shown, setShown] = useState<Record<Panel, boolean>>({ rail: true, bench: true });
   const [sheet, setSheet] = useState<Panel | null>(null);
-  const [bench, setBench] = useState(BENCH);
+  // The reader's width, once they set one, else the one the lesson starts with
+  const [bench, setBench] = useState<number | null>(null);
+  const [start, setStart] = useState(BENCH);
+  const width = bench ?? start;
   const [dragging, setDragging] = useState(false);
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
 
   // The module on screen starts open, and opens again when the route moves to another
   const [open, setOpen] = useState([module]);
@@ -86,13 +145,13 @@ export function LessonView({ course, children, className }: LessonViewProps) {
     if (!open.includes(module)) setOpen([...open, module]);
   }
 
-  // A width the grip asks for, held to what the panes leave once the lesson has its
-  // measure. The grid holds the same limits, so a smaller window or an opened rail
-  // pulls the workbench back without a render.
-  const fit = (px: number, panes: HTMLElement, rail = shown.rail) => {
-    const most = panes.clientWidth - (rail ? RAIL : 0) - GRIP - LESSON_MIN;
-    return Math.round(Math.max(BENCH_MIN, Math.min(most, px)));
-  };
+  // Renewed as the rail folds, so a wide workbench takes the room the rail gives up
+  const widen = useCallback(() => {
+    const panes = document.getElementById(`${id}-bench`)?.parentElement;
+    if (panes) setStart(fit((panes.clientWidth - (shown.rail ? RAIL : 0) - GRIP) * WIDE, panes, shown.rail));
+    return () => setStart(BENCH);
+  }, [id, shown.rail]);
+  const context = useMemo(() => ({ host, widen }), [host, widen]);
 
   useEffect(() => {
     if (!sheet) return;
@@ -116,7 +175,7 @@ export function LessonView({ course, children, className }: LessonViewProps) {
   const toggleRail = () => {
     const panes = document.getElementById(ids.rail)?.parentElement;
     // Opening, the rail takes its room back, so the divider's value follows the grid in
-    if (!shown.rail && panes) setBench(fit(bench, panes, true));
+    if (!shown.rail && panes && bench !== null) setBench(fit(bench, panes, true));
     setShown((s) => ({ ...s, rail: !s.rail }));
   };
 
@@ -129,18 +188,18 @@ export function LessonView({ course, children, className }: LessonViewProps) {
 
   const onGripMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const panes = event.currentTarget.parentElement;
-    if (dragging && panes) setBench(fit(panes.getBoundingClientRect().right - event.clientX, panes));
+    if (dragging && panes) setBench(fit(panes.getBoundingClientRect().right - event.clientX, panes, shown.rail));
   };
 
   const onGripKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const panes = event.currentTarget.parentElement;
     // From the width on screen, which the grid may have pulled in since it was last set
-    const width = document.getElementById(ids.bench)?.offsetWidth;
-    if (!panes || !width) return;
-    const asked = { ArrowLeft: width + STEP, ArrowRight: width - STEP, Home: BENCH_MIN, End: panes.clientWidth }[event.key];
+    const now = document.getElementById(ids.bench)?.offsetWidth;
+    if (!panes || !now) return;
+    const asked = { ArrowLeft: now + STEP, ArrowRight: now - STEP, Home: BENCH_MIN, End: panes.clientWidth }[event.key];
     if (asked === undefined) return;
     event.preventDefault();
-    setBench(fit(asked, panes));
+    setBench(fit(asked, panes, shown.rail));
   };
 
   const pane = (panel: Panel, visible: boolean) =>
@@ -163,7 +222,7 @@ export function LessonView({ course, children, className }: LessonViewProps) {
         {
           "--lesson-rail": `${shown.rail ? RAIL : 0}px`,
           "--lesson-grip": `${shown.bench ? GRIP : 0}px`,
-          "--lesson-bench": `${shown.bench ? bench : 0}px`,
+          "--lesson-bench": `${shown.bench ? width : 0}px`,
           "--lesson-bench-min": `${shown.bench ? BENCH_MIN : 0}px`,
           "--lesson-min": `${LESSON_MIN}px`,
         } as CSSProperties
@@ -260,7 +319,7 @@ export function LessonView({ course, children, className }: LessonViewProps) {
                 <h1 className="font-heading text-step-3 font-bold">{here?.title ?? lesson}</h1>
                 {here?.duration && <p className="text-step--2 text-muted">{here.duration}</p>}
               </hgroup>
-              {children}
+              <BenchContext.Provider value={context}>{children}</BenchContext.Provider>
             </div>
           </Pane>
         </main>
@@ -270,10 +329,10 @@ export function LessonView({ course, children, className }: LessonViewProps) {
           aria-orientation="vertical"
           aria-label="Resize the workbench"
           aria-controls={ids.bench}
-          aria-valuenow={bench}
+          aria-valuenow={width}
           aria-valuemin={BENCH_MIN}
           // Its most depends on the window, so the width is read out in place of a share of a range
-          aria-valuetext={`${bench} pixels`}
+          aria-valuetext={`${width} pixels`}
           tabIndex={0}
           data-drag={dragging || undefined}
           onPointerDown={onGripDown}
@@ -293,14 +352,20 @@ export function LessonView({ course, children, className }: LessonViewProps) {
           id={ids.bench}
           aria-label={LABELS.bench}
           tabIndex={-1}
-          className={cn(pane("bench", shown.bench), SIDE, "flex flex-col lg:border-l lg:border-line")}
+          className={cn(pane("bench", shown.bench), SIDE, "lg:border-l lg:border-line")}
         >
-          <Placeholder
-            as="div"
-            name="Workbench"
-            note="On lessons that need one: a terminal, a query runner or other hands-on pieces"
-            className="m-xs flex-1"
-          />
+          {/* Keyed as the lesson's is, so each lesson's workbench starts at its top */}
+          <Pane key={lesson}>
+            <div className="flex min-h-full flex-col">
+              <div ref={setHost} className="peer flex min-w-0 flex-1 flex-col empty:hidden" />
+              <Placeholder
+                as="div"
+                name="Workbench"
+                note="On lessons that need one: a terminal, a query runner or other hands-on pieces"
+                className="m-xs flex-1 peer-[:not(:empty)]:hidden"
+              />
+            </div>
+          </Pane>
         </aside>
       </div>
 
